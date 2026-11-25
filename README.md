@@ -998,19 +998,19 @@ The framework is published in Maven Central under `ar.com.jpaoletti`:
 <dependency>
     <groupId>ar.com.jpaoletti</groupId>
     <artifactId>jpm2-core</artifactId>
-    <version>2.0.0</version>
+    <version>2.1.0</version>
 </dependency>
 <!-- Bootstrap 5 web overlay and its classes -->
 <dependency>
     <groupId>ar.com.jpaoletti</groupId>
     <artifactId>jpm2-web-bs5</artifactId>
-    <version>2.0.0</version>
+    <version>2.1.0</version>
     <type>war</type>
 </dependency>
 <dependency>
     <groupId>ar.com.jpaoletti</groupId>
     <artifactId>jpm2-web-bs5</artifactId>
-    <version>2.0.0</version>
+    <version>2.1.0</version>
     <classifier>classes</classifier>
 </dependency>
 ```
