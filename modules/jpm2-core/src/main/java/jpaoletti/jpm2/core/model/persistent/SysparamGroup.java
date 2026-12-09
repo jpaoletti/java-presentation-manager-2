@@ -1,13 +1,14 @@
 package jpaoletti.jpm2.core.model.persistent;
 
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.Table;
-import javax.persistence.UniqueConstraint;
-import org.hibernate.annotations.Type;
+import jakarta.persistence.Convert;
+import org.hibernate.type.YesNoConverter;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 /**
  * Presentation overlay for a sysparam {@code group}: purely aesthetic, admin-editable metadata
@@ -23,7 +24,7 @@ import org.hibernate.annotations.Type;
 public class SysparamGroup extends JPMPersistentObject {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     /** Matches the {@code group} value of the parameters this styling applies to. */
@@ -43,7 +44,7 @@ public class SysparamGroup extends JPMPersistentObject {
     private String style;
 
     /** Whether the group node starts collapsed in the tree. */
-    @Type(type = "yes_no")
+    @Convert(converter = YesNoConverter.class)
     private boolean collapsed;
 
     /** Ordering weight among groups (ascending); ties broken by name. */

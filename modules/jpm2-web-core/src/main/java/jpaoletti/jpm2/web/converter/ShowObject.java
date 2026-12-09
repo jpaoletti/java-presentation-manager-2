@@ -3,7 +3,7 @@ package jpaoletti.jpm2.web.converter;
 import java.io.Serializable;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import jpaoletti.jpm2.core.JPMContext;
 import jpaoletti.jpm2.core.PresentationManager;
 import jpaoletti.jpm2.core.converter.Converter;
@@ -52,7 +52,7 @@ public class ShowObject extends Converter {
             request.setAttribute(SHOW_OBJECT_FIELD_VALUE, new LinkedHashMap<String, String>());
         }
         final Map<String, String> values = (Map<String, String>) request.getAttribute(SHOW_OBJECT_FIELD_VALUE);
-        final Serializable realInstanceID = contextualEntity.getDao().getId(object);
+        final Serializable realInstanceID = object != null ? contextualEntity.getDao().getId(object) : null;
 
         final String res = "@page:show-object-converter.jsp"
                 + "?entityId=" + targetEntity.getId()

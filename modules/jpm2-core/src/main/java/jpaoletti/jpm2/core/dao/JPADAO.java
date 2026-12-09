@@ -4,12 +4,13 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import javax.persistence.EntityManager;
-import javax.persistence.TypedQuery;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.Predicate;
-import javax.persistence.criteria.Root;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import java.util.function.BiFunction;
 import jpaoletti.jpm2.core.idtransformer.IdTransformer;
 import jpaoletti.jpm2.core.service.AuthorizationService;
 import jpaoletti.jpm2.util.JPMUtils;
@@ -56,7 +57,7 @@ public abstract class JPADAO<T, ID extends Serializable> implements DAO<T, ID> {
             return null;
         }
         if (id.getClass().equals(idClass)) {
-            final T result = (T) getSession().get(getPersistentClass(), id);
+            final T result = (T) getSession().find(getPersistentClass(), id);
             LOG.debug("get OUT class={} id={} found={}", getPersistentClass().getSimpleName(), id, result != null);
             return result;
         } else {
@@ -68,7 +69,7 @@ public abstract class JPADAO<T, ID extends Serializable> implements DAO<T, ID> {
                 return null;
             }
             try {
-                final T result = (T) getSession().get(getPersistentClass(), transformedId);
+                final T result = (T) getSession().find(getPersistentClass(), transformedId);
                 LOG.debug("get OUT class={} id={} (transformed) found={}", getPersistentClass().getSimpleName(), id, result != null);
                 return result;
             } catch (Exception e) {
@@ -91,22 +92,32 @@ public abstract class JPADAO<T, ID extends Serializable> implements DAO<T, ID> {
         return list.get(0);
     }
 
+    /**
+     * Updates the instance. A managed instance needs nothing (its changes are
+     * flushed with the transaction); a detached one is merged, since Hibernate
+     * 7 no longer reattaches detached instances. Note that merge copies the
+     * state into the managed instance: the given object stays detached.
+     */
     @Override
     public void update(final Object object) {
         LOG.debug("update class={}", getPersistentClass().getSimpleName());
-        getSession().update(object);
+        final Session session = getSession();
+        if (!session.contains(object)) {
+            session.merge(object);
+        }
     }
 
     @Override
     public void save(Object object) {
         LOG.debug("save class={}", getPersistentClass().getSimpleName());
-        getSession().save(object);
+        getSession().persist(object);
     }
 
     @Override
     public void delete(Object object) {
         LOG.debug("delete class={}", getPersistentClass().getSimpleName());
-        getSession().delete(object);
+        final Session session = getSession();
+        session.remove(session.contains(object) ? object : session.merge(object));
     }
 
     /**
@@ -140,7 +151,7 @@ public abstract class JPADAO<T, ID extends Serializable> implements DAO<T, ID> {
         // Apply predicates
         if (!cfg.getPredicates().isEmpty()) {
             List<Predicate> predicateList = new ArrayList<>();
-            for (java.util.function.BiFunction<CriteriaBuilder, javax.persistence.criteria.Root, Predicate> predicateFunc : cfg.getPredicates()) {
+            for (BiFunction<CriteriaBuilder, jakarta.persistence.criteria.Root, Predicate> predicateFunc : cfg.getPredicates()) {
                 Predicate p = predicateFunc.apply(cb, root);
                 if (p != null) {
                     predicateList.add(p);
@@ -183,7 +194,8 @@ public abstract class JPADAO<T, ID extends Serializable> implements DAO<T, ID> {
     }
 
     /**
-     * Builds a typed query from the configuration applying all predicates, aliases, orders, and projections
+     * Builds a typed query from the configuration applying all predicates,
+     * aliases, orders, and projections
      *
      * @param cfg JPA DAO list configuration
      * @return TypedQuery ready to execute
@@ -202,7 +214,7 @@ public abstract class JPADAO<T, ID extends Serializable> implements DAO<T, ID> {
         // Apply predicates (restrictions)
         if (!cfg.getPredicates().isEmpty()) {
             List<Predicate> predicateList = new ArrayList<>();
-            for (java.util.function.BiFunction<CriteriaBuilder, javax.persistence.criteria.Root, Predicate> predicateFunc : cfg.getPredicates()) {
+            for (BiFunction<CriteriaBuilder, jakarta.persistence.criteria.Root, Predicate> predicateFunc : cfg.getPredicates()) {
                 Predicate p = predicateFunc.apply(cb, root);
                 if (p != null) {
                     predicateList.add(p);
@@ -215,11 +227,11 @@ public abstract class JPADAO<T, ID extends Serializable> implements DAO<T, ID> {
 
         // Apply orders
         if (!cfg.getOrders().isEmpty()) {
-            List<javax.persistence.criteria.Order> orders = new ArrayList<>();
+            List<jakarta.persistence.criteria.Order> orders = new ArrayList<>();
             for (DAOOrder order : cfg.getOrders()) {
                 // navegar propiedad (posiblemente anidada "a.b") encadenando get();
                 // root.get("a.b") con punto genera SQL malformado ("order by . asc").
-                javax.persistence.criteria.Path<?> p = root;
+                jakarta.persistence.criteria.Path<?> p = root;
                 for (String part : order.getOrder().split("[.]")) {
                     p = p.get(part);
                 }
@@ -230,7 +242,7 @@ public abstract class JPADAO<T, ID extends Serializable> implements DAO<T, ID> {
 
         // Apply projections if specified
         if (!cfg.getProperties().isEmpty()) {
-            List<javax.persistence.criteria.Selection<?>> selections = new ArrayList<>();
+            List<jakarta.persistence.criteria.Selection<?>> selections = new ArrayList<>();
             for (Map.Entry<String, String> entry : cfg.getProperties().entrySet()) {
                 selections.add(root.get(entry.getKey()).alias(entry.getValue()));
             }
@@ -241,6 +253,103 @@ public abstract class JPADAO<T, ID extends Serializable> implements DAO<T, ID> {
         }
 
         return em.createQuery(cq);
+    }
+
+    /**
+     * Aggregated query (used by reports): selects the group properties, the
+     * aggregates and the row count, grouped by the group properties, applying
+     * the aliases and predicates of the configuration. Each row is an Object[]
+     * in that order.
+     *
+     * @param configuration restrictions, from and max
+     * @param groups properties to group by (may be nested: "a.b")
+     * @param aggregates aggregate columns
+     * @return the rows
+     */
+    public List<Object[]> listAggregated(IDAOListConfiguration configuration, List<String> groups, List<DAOAggregate> aggregates) {
+        final JPADAOListConfiguration cfg = (JPADAOListConfiguration) (configuration != null ? configuration : build());
+        final CriteriaBuilder cb = cfg.getCriteriaBuilder();
+        final CriteriaQuery<Object[]> cq = cb.createQuery(Object[].class);
+        final Root<T> root = cq.from(getPersistentClass());
+        for (JPADAOListConfiguration.JPAAlias alias : cfg.getAliases()) {
+            root.join(alias.getProperty(), alias.getJoinType()).alias(alias.getAlias());
+        }
+        final List<Predicate> predicateList = new ArrayList<>();
+        for (BiFunction<CriteriaBuilder, Root, Predicate> predicateFunc : cfg.getPredicates()) {
+            final Predicate p = predicateFunc.apply(cb, root);
+            if (p != null) {
+                predicateList.add(p);
+            }
+        }
+        final Predicate restriction = aggregatedRestriction(cb, cq, root);
+        if (restriction != null) {
+            predicateList.add(restriction);
+        }
+        if (!predicateList.isEmpty()) {
+            cq.where(cb.and(predicateList.toArray(new Predicate[0])));
+        }
+        final List<jakarta.persistence.criteria.Selection<?>> selections = new ArrayList<>();
+        final List<jakarta.persistence.criteria.Expression<?>> groupBy = new ArrayList<>();
+        for (String group : groups) {
+            final jakarta.persistence.criteria.Path<?> path = path(root, group);
+            selections.add(path);
+            groupBy.add(path);
+        }
+        for (DAOAggregate aggregate : aggregates) {
+            final jakarta.persistence.criteria.Expression path = path(root, aggregate.getProperty());
+            switch (aggregate.getFunction()) {
+                case AVG:
+                    selections.add(cb.avg(path));
+                    break;
+                case SUM:
+                    selections.add(cb.sum(path));
+                    break;
+                case MIN:
+                    selections.add(cb.least(path));
+                    break;
+                case MAX:
+                    selections.add(cb.greatest(path));
+                    break;
+            }
+        }
+        selections.add(cb.count(root));
+        cq.multiselect(selections);
+        if (!groupBy.isEmpty()) {
+            cq.groupBy(groupBy);
+        }
+        final TypedQuery<Object[]> query = cfg.getEntityManager().createQuery(cq);
+        if (cfg.getMax() != null) {
+            query.setMaxResults(cfg.getMax());
+        }
+        if (cfg.getFrom() != null) {
+            query.setFirstResult(cfg.getFrom());
+        }
+        return query.getResultList();
+    }
+
+    /**
+     * Extra restriction for {@link #listAggregated}, for DAOs that restrict the
+     * visible rows without using the configuration predicates.
+     *
+     * @param cb criteria builder
+     * @param cq the query
+     * @param root the root
+     * @return the predicate or null
+     */
+    protected Predicate aggregatedRestriction(CriteriaBuilder cb, CriteriaQuery<?> cq, Root<T> root) {
+        return null;
+    }
+
+    /**
+     * Navigates a possibly nested property ("a.b") with chained get():
+     * root.get("a.b") is not valid.
+     */
+    protected static jakarta.persistence.criteria.Path<?> path(Root<?> root, String property) {
+        jakarta.persistence.criteria.Path<?> p = root;
+        for (String part : property.split("[.]")) {
+            p = p.get(part);
+        }
+        return p;
     }
 
     public SessionFactory getSessionFactory() {

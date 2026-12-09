@@ -1,18 +1,20 @@
 # Java Presentation Manager 2
 
 CRUD framework for traditional Java web applications built on Spring MVC, Hibernate, and JSP.
-The active line in this repository today is `jpm2-web-bs5`: Bootstrap 5 on the frontend, Spring 5 on the backend, and primarily XML-based configuration.
+The active line in this repository today is `jpm2-web-bs5`: Bootstrap 5 on the frontend, Spring 7 / Jakarta EE 11 on the backend, and primarily XML-based configuration.
+Applications coming from 2.0.x: see [MIGRATION-2.1.md](MIGRATION-2.1.md).
 
 This repository contains the framework and a sample WAR application.
 
 ## Current status
 
-- Java 17
+- Java 21 (bytecode target; runs on 21 and newer)
 - Multi-module Maven project
-- Spring Framework 5.3.39
-- Spring Security 5.8.12
-- Hibernate 5.6.15.Final
-- JSP + JSTL + standard taglibs
+- Jakarta EE 11 (`jakarta.*`), Servlet 6.1: runs on Tomcat 11+
+- Spring Framework 7.0.11
+- Spring Security 7.1.3
+- Hibernate ORM 7.4.17.Final (JPA Criteria; the legacy Hibernate Criteria API is gone)
+- JSP + Jakarta Tags (JSTL) 3.0
 - Bootstrap 5.3.8
 - jQuery 3.5.x
 - MySQL Connector/J 8.4.0
@@ -560,13 +562,14 @@ Base file: `modules/jpm2-web-bs5/src/main/webapp/WEB-INF/spring-security.xml`.
 
 ## Persistence
 
-The persistence layer is still based on Hibernate 5 with `LocalSessionFactoryBean` and `HibernateTransactionManager`.
+The persistence layer is based on Hibernate 7 with `org.springframework.orm.jpa.hibernate.LocalSessionFactoryBean` and `HibernateTransactionManager`. DAOs extend `JPADAO` (JPA Criteria).
 
 Important points:
 
 - datasource defined in XML
 - annotated classes registered in `spring-hibernate.xml`
-- `OpenSessionInViewFilter` in `web.xml`
+- `OpenEntityManagerInViewFilter` in `web.xml`
+- no `hibernate.hbm2ddl.auto`: schema changes go through the DDL migration (`database.sql`)
 - MySQL dialect by default in the base configuration
 
 In real applications, you add your own domain annotated classes to the `sessionFactory`, in addition to the internal framework entities.
@@ -1089,7 +1092,7 @@ Files worth studying:
 ## Limitations and notes
 
 - Configuration still relies heavily on Spring XML.
-- The web base still uses `javax.servlet`, not Spring Boot or a full Jakarta EE stack.
+- Not Spring Boot: a classic WAR on a Jakarta EE 11 servlet container (Tomcat 11+).
 - `bs5` is the active line; legacy modules are still present in the repository for compatibility.
 - Some frontend pieces are inherited and not fully modernized to a pure Bootstrap 5 ecosystem.
 
@@ -1111,7 +1114,7 @@ These were found in the 2.0.0 code review and are intentionally left for 2.1.0 (
 
 ### Persistence
 
-- **`HibernateCriteriaDAO` with an alias to a collection** (for example a `CollectionSearcher` filter): `count()` counts join rows instead of entities and paginated lists may return short pages or repeated rows, because duplicates are removed in memory after paging. The JPA DAOs don't have this problem. The legacy Criteria API is removed in Hibernate 6.
+- **`HibernateCriteriaDAO` with an alias to a collection** (for example a `CollectionSearcher` filter): `count()` counts join rows instead of entities and paginated lists may return short pages or repeated rows, because duplicates are removed in memory after paging. The JPA DAOs don't have this problem. Fixed in 2.1: the legacy Criteria API was removed.
 - **Legacy searchers (`Searcher`) on entities with a JPA DAO are ignored** (a `WARN` is logged). Use the JPA searchers (`ISearcher`: `StringJPASearcher`, `BoolJPASearcher`, `CollectionSearcher2JPA`, `CollectionJPASearcher`, ...).
 - **DDL migration (`database.sql`) is best effort by design**: a failed revision is recorded with `success='N'`, the next ones still run and it is not retried; when another instance holds the migration lock, the application starts without waiting.
 - **Asynchronous executors run without a transaction** of their own (they persist through `@Transactional` services) and without the `SecurityContext` of the user that launched them.
@@ -1130,6 +1133,13 @@ Kept on purpose (not exploitable with the current usage, or upgrading could chan
 - `jstl` / `taglibs:standard` 1.1.2 (CVE-2015-0254): only affects the JSTL XML tags (`x:parse`, `x:transform`), which are not used.
 - `fop` 2.6, `poi` 4.1.2, `moment.js` 2.15.1 and `Select2` 4.0.5: upgrading may change PDF/Excel rendering, date parsing or combos.
 - Some applications still use `javax.transaction.Transactional`, which Spring 6 ignores: replace it with `org.springframework.transaction.annotation.Transactional`.
+
+## Upgrade notes (applications moving to 2.1.0)
+
+2.1 is the Jakarta EE 11 / Spring 7 / Spring Security 7 / Hibernate 7 / Tomcat 11 release, and it
+removes the legacy Hibernate Criteria API (`HibernateCriteriaDAO`, `Searcher`, `ListFilter`...).
+Follow **[MIGRATION-2.1.md](MIGRATION-2.1.md)** step by step: it is written so an AI coding agent
+can apply it to an application.
 
 ## Upgrade notes (applications moving to 2.0.0)
 

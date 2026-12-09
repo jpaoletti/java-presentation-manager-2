@@ -1,37 +1,14 @@
 package jpaoletti.jpm2.core.search;
 
-import java.util.Map;
-import jpaoletti.jpm2.core.message.MessageFactory;
-import jpaoletti.jpm2.core.model.Entity;
-import jpaoletti.jpm2.core.model.Field;
-import org.hibernate.criterion.Restrictions;
+import jpaoletti.jpm2.core.search.jpa.BoolJPASearcher;
 
 /**
+ * Kept for compatibility with existing bean definitions: since 2.1.0 (Hibernate 7) the legacy
+ * Hibernate Criteria searchers were removed and this class is just an alias of
+ * {@link BoolJPASearcher}.
  *
- * @author jpaoletti
+ * @deprecated use {@link BoolJPASearcher}.
  */
-public class BoolSearcher implements Searcher {
-
-    private String label = "jpm.searcher.boolSearcher.label";
-
-    @Override
-    public String visualization(Entity entity, Field field) {
-        return "@page:bool-searcher.jsp?label=" + getLabel();
-    }
-
-    @Override
-    public DescribedCriterion build(Entity entity, Field field, Map<String, String[]> parameters) {
-        final boolean value = parameters.get("value") != null && !"false".equals(parameters.get("value")[0]);
-        return SearcherHelper.addAliases(new DescribedCriterion(
-                value ? MessageFactory.info("jpm.searcher.boolSearcher.eq.true") : MessageFactory.info("jpm.searcher.boolSearcher.eq.false"),
-                Restrictions.eq(SearcherHelper.getSearchProperty(field), value)), field);
-    }
-
-    public String getLabel() {
-        return label;
-    }
-
-    public void setLabel(String label) {
-        this.label = label;
-    }
+@Deprecated
+public class BoolSearcher extends BoolJPASearcher {
 }

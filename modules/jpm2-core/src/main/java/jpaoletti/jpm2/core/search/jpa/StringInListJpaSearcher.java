@@ -1,7 +1,7 @@
 package jpaoletti.jpm2.core.search.jpa;
 
 import java.util.Map;
-import javax.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.JoinType;
 import jpaoletti.jpm2.core.message.Message;
 import jpaoletti.jpm2.core.message.MessageFactory;
 import jpaoletti.jpm2.core.model.Entity;

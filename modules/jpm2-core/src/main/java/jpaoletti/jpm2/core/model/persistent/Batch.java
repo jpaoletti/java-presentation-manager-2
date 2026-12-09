@@ -1,26 +1,27 @@
 package jpaoletti.jpm2.core.model.persistent;
 
+import jakarta.persistence.Convert;
+import org.hibernate.type.YesNoConverter;
 import jpaoletti.jpm2.core.model.Exportable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import javax.persistence.CascadeType;
-import javax.persistence.Entity;
-import javax.persistence.FetchType;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.OneToMany;
-import javax.persistence.Table;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 import jpaoletti.jpm2.core.PMException;
 import jpaoletti.jpm2.core.entityparam.EntityParameterDef;
 import jpaoletti.jpm2.core.entityparam.EntityParameterModule;
 import jpaoletti.jpm2.core.entityparam.EntityParameterResolver;
 import jpaoletti.jpm2.core.entityparam.ParameterizedEntity;
 import org.apache.commons.lang3.StringUtils;
-import org.hibernate.annotations.Type;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -34,14 +35,14 @@ import org.json.JSONObject;
 public class Batch extends JPMPersistentObject implements Exportable, ParameterizedEntity<BatchParameter>, EntityParameterModule {
 
     @Id()
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private String name;
     private String description;
     private String task; // Spring bean id
 
-    @Type(type = "yes_no")
+    @Convert(converter = YesNoConverter.class)
     private boolean enabled;
 
     @OneToMany(mappedBy = "batch", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)

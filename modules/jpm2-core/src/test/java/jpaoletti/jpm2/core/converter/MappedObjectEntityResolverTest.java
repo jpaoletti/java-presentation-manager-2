@@ -7,6 +7,7 @@ import org.hibernate.proxy.HibernateProxy;
 import org.hibernate.proxy.LazyInitializer;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -54,8 +55,9 @@ class MappedObjectEntityResolverTest {
         resolver.setEntities(Map.of(Supply.class, supply));
         final HibernateProxy proxy = mock(HibernateProxy.class);
         final LazyInitializer initializer = mock(LazyInitializer.class);
+        when(proxy.asHibernateProxy()).thenReturn(proxy); // Hibernate 7 extracts the initializer through asHibernateProxy()
         when(proxy.getHibernateLazyInitializer()).thenReturn(initializer);
-        when(initializer.getPersistentClass()).thenReturn(ProductBase.class);
+        doReturn(ProductBase.class).when(initializer).getPersistentClass();
         when(initializer.getImplementation()).thenReturn(new Supply());
 
         assertSame(supply, resolver.resolve(proxy, new Entity()));

@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import jpaoletti.jpm2.core.PMException;
 import jpaoletti.jpm2.core.dao.DAO;
-import jpaoletti.jpm2.core.dao.DAOListConfiguration;
 import jpaoletti.jpm2.core.exception.NotAuthorizedException;
 import jpaoletti.jpm2.core.message.MessageFactory;
 import jpaoletti.jpm2.core.model.Entity;

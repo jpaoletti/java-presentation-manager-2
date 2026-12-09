@@ -2,7 +2,7 @@ package jpaoletti.jpm2.web.search;
 
 import java.util.List;
 import java.util.Map;
-import javax.persistence.criteria.Path;
+import jakarta.persistence.criteria.Path;
 import jpaoletti.jpm2.core.message.MessageFactory;
 import jpaoletti.jpm2.core.model.Entity;
 import jpaoletti.jpm2.core.model.Field;

@@ -9,7 +9,7 @@ import jpaoletti.jpm2.core.PMException;
 import jpaoletti.jpm2.util.JPMUtils;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
-import org.springframework.orm.hibernate5.SessionHolder;
+import org.springframework.orm.jpa.hibernate.SessionHolder;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**

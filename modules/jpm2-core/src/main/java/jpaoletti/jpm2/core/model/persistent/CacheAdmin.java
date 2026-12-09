@@ -1,5 +1,7 @@
 package jpaoletti.jpm2.core.model.persistent;
 
+import jakarta.persistence.Convert;
+import org.hibernate.type.YesNoConverter;
 import jpaoletti.jpm2.core.cache.CacheType;
 import jpaoletti.jpm2.core.entityparam.EntityParameterDef;
 import jpaoletti.jpm2.core.entityparam.EntityParameterResolver;
@@ -12,20 +14,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
-import javax.persistence.CascadeType;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.EnumType;
-import javax.persistence.Enumerated;
-import javax.persistence.FetchType;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.OneToMany;
-import javax.persistence.Table;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 import jpaoletti.jpm2.core.PMException;
-import org.hibernate.annotations.Cascade;
-import org.hibernate.annotations.Type;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -43,7 +43,7 @@ public class CacheAdmin extends JPMPersistentObject implements Duplicable, Expor
     public static final String KIND = "cache-admin";
 
     @Id()
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String description;
     private String code;
@@ -51,11 +51,10 @@ public class CacheAdmin extends JPMPersistentObject implements Duplicable, Expor
     @Column(name = "cache_type")
     private CacheType cacheType;
 
-    @Type(type = "yes_no")
+    @Convert(converter = YesNoConverter.class)
     private Boolean active;
 
     @OneToMany(mappedBy = "cacheAdmin", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
-    @Cascade(org.hibernate.annotations.CascadeType.ALL)
     private List<CacheAdminParameter> parameters = new ArrayList<>();
 
     @Override

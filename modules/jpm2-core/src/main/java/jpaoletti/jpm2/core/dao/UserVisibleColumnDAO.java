@@ -1,15 +1,14 @@
 package jpaoletti.jpm2.core.dao;
 
-import jpaoletti.jpm2.core.model.UserVisibleColumn;
-
 /**
+ * DAO for user visible columns.
  *
- * @author jpaoletti
+ * <p>Kept for compatibility with existing bean definitions: since 2.1.0 (Hibernate 7) the legacy
+ * Hibernate Criteria implementation was removed and this class is just an alias of
+ * {@link UserVisibleColumnJpaDAO}.</p>
+ *
+ * @deprecated use {@link UserVisibleColumnJpaDAO}.
  */
-public class UserVisibleColumnDAO extends HibernateCriteriaDAO<UserVisibleColumn, String> {
-
-    @Override
-    public String getId(Object object) {
-        return Long.toString(((UserVisibleColumn) object).getId());
-    }
+@Deprecated
+public class UserVisibleColumnDAO extends UserVisibleColumnJpaDAO {
 }

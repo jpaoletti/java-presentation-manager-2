@@ -1,9 +1,9 @@
 package jpaoletti.jpm2.core.entityparam;
 
-import javax.persistence.Column;
-import javax.persistence.EnumType;
-import javax.persistence.Enumerated;
-import javax.persistence.MappedSuperclass;
+import jakarta.persistence.Column;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.MappedSuperclass;
 import jpaoletti.jpm2.core.sysparam.SysparamType;
 
 /**

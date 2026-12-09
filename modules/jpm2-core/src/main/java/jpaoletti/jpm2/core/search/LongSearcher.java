@@ -1,21 +1,14 @@
 package jpaoletti.jpm2.core.search;
 
-import java.util.Map;
-import org.apache.commons.lang3.StringUtils;
+import jpaoletti.jpm2.core.search.jpa.LongJPASearcher;
 
 /**
+ * Kept for compatibility with existing bean definitions: since 2.1.0 (Hibernate 7) the legacy
+ * Hibernate Criteria searchers were removed and this class is just an alias of
+ * {@link LongJPASearcher}.
  *
- * @author jpaoletti
+ * @deprecated use {@link LongJPASearcher}.
  */
-public class LongSearcher extends IntegerSearcher {
-
-    @Override
-    protected Object getValue(Map<String, String[]> parameters) throws NumberFormatException {
-        final String v = parameters.get("value")[0];
-        if (StringUtils.isEmpty(v)) {
-            return null;
-        } else {
-            return Long.parseLong(v);
-        }
-    }
+@Deprecated
+public class LongSearcher extends LongJPASearcher {
 }

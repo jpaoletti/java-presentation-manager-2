@@ -1,7 +1,7 @@
 package jpaoletti.jpm2.web.controller;
 
 import java.io.IOException;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import jpaoletti.jpm2.core.service.CustomizationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;

@@ -33,6 +33,7 @@ public class JPMContextImpl implements JPMContext {
     private List<Message> entityMessages;
     private Message globalMessage;
     private String ownerId;
+    private String ownerContext;
 
     public JPMContextImpl() {
         this.fieldMessages = new HashMap<>();
@@ -149,6 +150,16 @@ public class JPMContextImpl implements JPMContext {
     public void setOwnerId(String ownerId) {
         LOG.debug("context.setOwnerId ownerId={}", ownerId);
         this.ownerId = ownerId;
+    }
+
+    @Override
+    public String getOwnerContext() {
+        return ownerContext;
+    }
+
+    @Override
+    public void setOwnerContext(String ownerContext) {
+        this.ownerContext = ownerContext;
     }
 
 }

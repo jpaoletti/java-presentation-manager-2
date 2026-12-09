@@ -1,6 +1,6 @@
 package jpaoletti.jpm2.test;
 
-import javax.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.JoinType;
 import jpaoletti.jpm2.core.dao.DAOOrder;
 import jpaoletti.jpm2.core.dao.JPADAOListConfiguration;
 import jpaoletti.jpm2.core.dao.JPADAO;

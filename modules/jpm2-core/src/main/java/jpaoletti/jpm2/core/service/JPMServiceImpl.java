@@ -9,11 +9,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import javax.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.JoinType;
 import jpaoletti.jpm2.core.PMException;
 import jpaoletti.jpm2.core.dao.DAO;
-import jpaoletti.jpm2.core.dao.DAOListConfiguration;
-import jpaoletti.jpm2.core.dao.DAOOrder;
 import jpaoletti.jpm2.core.dao.IDAOListConfiguration;
 import jpaoletti.jpm2.core.dao.JPADAOListConfiguration;
 import jpaoletti.jpm2.core.exception.NotAuthorizedException;
@@ -28,7 +26,6 @@ import jpaoletti.jpm2.core.model.Operation;
 import jpaoletti.jpm2.core.model.PaginatedList;
 import jpaoletti.jpm2.core.model.SessionEntityData;
 import jpaoletti.jpm2.core.search.ISearcher;
-import jpaoletti.jpm2.core.search.Searcher;
 import jpaoletti.jpm2.util.JPMUtils;
 import static jpaoletti.jpm2.util.XlsUtils.*;
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
@@ -39,9 +36,6 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.streaming.SXSSFSheet;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
-import org.hibernate.criterion.Criterion;
-import org.hibernate.criterion.Order;
-import org.hibernate.criterion.Restrictions;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -65,7 +59,7 @@ public class JPMServiceImpl extends JPMServiceBase implements JPMService {
         if (weakEntity.getDefaultSortField(entity.getContext()) != null) {
             final Field sortField = weakEntity.getFieldById(weakEntity.getDefaultSortField(entity.getContext()), weak.getContext());
             final ListSort sort = new ListSort(sortField, weakEntity.getDefaultSortDirection(entity.getContext()));
-            addOrder(cfg, sort);
+            addSort(cfg, sort);
         }
         final PaginatedList pl = new PaginatedList();
         getContext().setEntity(entity.getEntity());
@@ -99,18 +93,13 @@ public class JPMServiceImpl extends JPMServiceBase implements JPMService {
         }
         final IDAOListConfiguration configuration = entity.getDao().build();
         final PaginatedList pl = new PaginatedList();
-        final Criterion search = sessionEntityData.getSearchCriteria().getCriterion();
         if (owner != null) {
             final Object ownerObject = owner.getDao().get(ownerId);
             //configuration.getRestrictions().add(Restrictions.eq(entity.getOwner().getLocalProperty(), ownerObject));
             addOwnerRestriction(entity, configuration, owner, ownerObject);
         }
-        // Apply search criteria: generic search results (Hibernate and JPA) and legacy criterions (Hibernate only)
         if (sessionEntityData.getSearchCriteria().hasSearchResults()) {
             sessionEntityData.getSearchCriteria().applyTo(configuration);
-        }
-        if (search != null) {
-            addSearchCriteria(entity, configuration, search, sessionEntityData.getSearchCriteria().getAliases());
         }
         if (sessionEntityData.getSort().isSorted()) {
             addSort(configuration, sessionEntityData.getSort());
@@ -135,9 +124,7 @@ public class JPMServiceImpl extends JPMServiceBase implements JPMService {
                     field.checkAuthorization();
                     final Object searcher = field.getSearcher();
                     String visualization = null;
-                    if (searcher instanceof Searcher) {
-                        visualization = ((Searcher) searcher).visualization(entity.getEntity(), field);
-                    } else if (searcher instanceof ISearcher) {
+                    if (searcher instanceof ISearcher) {
                         visualization = ((ISearcher) searcher).visualization(entity.getEntity(), field);
                     }
                     if (visualization != null) {
@@ -442,81 +429,22 @@ public class JPMServiceImpl extends JPMServiceBase implements JPMService {
     }
 
     /**
-     * Adds an order to the configuration. Detects the configuration type and
-     * applies the appropriate method.
-     *
-     * @param cfg the configuration (DAOListConfiguration or
-     * JPADAOListConfiguration)
-     * @param sort the ListSort to add
-     */
-    private void addOrder(IDAOListConfiguration cfg, ListSort sort) {
-        if (cfg instanceof DAOListConfiguration) {
-            ((DAOListConfiguration) cfg).withOrder(sort.getOrder());
-        } else if (cfg instanceof JPADAOListConfiguration) {
-            final Order hibernateOrder = sort.getOrder();
-            final String property = hibernateOrder.getPropertyName();
-            final boolean asc = sort.isAsc();
-            ((JPADAOListConfiguration) cfg).withOrder(new DAOOrder(property, asc));
-        }
-    }
-
-    /**
-     * Adds search criteria to the configuration. For Hibernate-based
-     * configurations, adds Criterion and aliases directly. For JPA-based
-     * configurations, this method should only be called with Hibernate DAOs
-     * (search criteria is Hibernate-specific).
-     *
-     * @param cfg the configuration
-     * @param criterion the Hibernate Criterion to add
-     * @param aliases the aliases to add
-     */
-    private void addSearchCriteria(ContextualEntity entity, IDAOListConfiguration cfg, Criterion criterion, Set<DAOListConfiguration.DAOListConfigurationAlias> aliases) {
-        if (cfg instanceof DAOListConfiguration) {
-            DAOListConfiguration dalCfg = (DAOListConfiguration) cfg;
-            dalCfg.getRestrictions().add(criterion);
-            dalCfg.getAliases().addAll(aliases);
-        } else {
-            // JPA configurations don't support Hibernate Criterion: the field must use a JPA searcher (ISearcher)
-            LOG.warn("Legacy searcher filter IGNORED on entity {}: its DAO is JPA, configure a JPA searcher (ISearcher) on the field", entity);
-        }
-    }
-
-    /**
-     * Adds sort configuration. Detects the configuration type and applies the
-     * appropriate method.
+     * Adds the list sort to the configuration. The ORDER BY navigates nested properties with
+     * chained get() (in JPADAO.buildQuery), which already creates the implicit join, so no alias
+     * is added.
      *
      * @param cfg the configuration
      * @param sort the ListSort to add
      */
     private void addSort(IDAOListConfiguration cfg, ListSort sort) {
-        if (cfg instanceof DAOListConfiguration) {
-            DAOListConfiguration dalCfg = (DAOListConfiguration) cfg;
-            final Order order = sort.getOrder();
-            final String property = order.getPropertyName();
-            if (property.contains(".")) { //need alias
-                final String alias = property.substring(0, property.indexOf("."));
-                dalCfg.withAlias(alias, alias);
-            }
-            dalCfg.withOrder(order);
-        } else if (cfg instanceof JPADAOListConfiguration) {
-            JPADAOListConfiguration jpaoCfg = (JPADAOListConfiguration) cfg;
-            final Order hibernateOrder = sort.getOrder();
-            final String property = hibernateOrder.getPropertyName();
-            // El ORDER BY navega la propiedad anidada con get() encadenado (en
-            // JPADAO.buildQuery), que ya crea el join implícito -> no agregar alias
-            // (evitaba join duplicado / SQL malformado "order by . asc").
-            final boolean asc = sort.isAsc();
-            jpaoCfg.withOrder(new DAOOrder(property, asc));
-        }
+        ((JPADAOListConfiguration) cfg).withOrder(sort.getOrder());
     }
 
     /**
-     * Adds owner restriction to the configuration. Detects the configuration
-     * type and applies the appropriate method.
+     * Adds owner restriction to the configuration.
      *
      * @param weak the weak entity
-     * @param cfg the configuration (DAOListConfiguration or
-     * JPADAOListConfiguration)
+     * @param cfg the configuration
      * @param ownerEntity the owner entity
      * @param owner the owner object
      */
@@ -524,12 +452,7 @@ public class JPMServiceImpl extends JPMServiceBase implements JPMService {
         if (weak != null && weak.getOwner() != null) {
             final String localProperty = weak.getOwner().getLocalProperty();
             final Object value = weak.getOwner().isOnlyId() ? ownerEntity.getDao().getId(owner) : owner;
-
-            if (cfg instanceof DAOListConfiguration) {
-                ((DAOListConfiguration) cfg).getRestrictions().add(Restrictions.eq(localProperty, value));
-            } else if (cfg instanceof JPADAOListConfiguration) {
-                ((JPADAOListConfiguration) cfg).withPredicate((cb, root) -> cb.equal(root.get(localProperty), value));
-            }
+            ((JPADAOListConfiguration) cfg).withPredicate((cb, root) -> cb.equal(root.get(localProperty), value));
         }
     }
 }

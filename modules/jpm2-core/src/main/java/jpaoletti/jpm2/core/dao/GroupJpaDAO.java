@@ -37,6 +37,11 @@ public class GroupJpaDAO extends JPADAO<Group, Long> implements InstanceAccessGu
         return super.list(applyCurrentUserFilter(configuration));
     }
 
+    @Override
+    public List<Object[]> listAggregated(IDAOListConfiguration configuration, List<String> groups, List<DAOAggregate> aggregates) {
+        return super.listAggregated(applyCurrentUserFilter(configuration), groups, aggregates);
+    }
+
     protected JPADAOListConfiguration applyCurrentUserFilter(IDAOListConfiguration configuration) {
         final JPADAOListConfiguration cfg = configuration instanceof JPADAOListConfiguration
                 ? ((JPADAOListConfiguration) configuration).clone()

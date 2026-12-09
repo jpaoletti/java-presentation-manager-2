@@ -4,15 +4,15 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponse;
 import jpaoletti.jpm2.core.PMException;
-import jpaoletti.jpm2.core.dao.DAOListConfiguration;
-import jpaoletti.jpm2.core.dao.HibernateCriteriaDAO;
+import jpaoletti.jpm2.core.dao.JPADAO;
 import jpaoletti.jpm2.core.exception.NotAuthorizedException;
 import jpaoletti.jpm2.core.model.ContextualEntity;
 import jpaoletti.jpm2.core.model.WithAttachment;
+import jpaoletti.jpm2.web.util.AttachmentVersion;
+import org.springframework.web.context.request.ServletWebRequest;
 import org.apache.commons.io.IOUtils;
-import org.hibernate.criterion.Restrictions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.http.ContentDisposition;
@@ -44,17 +44,17 @@ public class IndexController extends BaseController {
     public ModelAndView security() {
         final ModelAndView res = new ModelAndView("security");
         if (getCtx().containsBean("jpm-dao-auth")) {
-            final HibernateCriteriaDAO dao = (HibernateCriteriaDAO) getCtx().getBean("jpm-dao-auth");
-            res.addObject("authorities", dao.list(new DAOListConfiguration()));
+            final JPADAO dao = (JPADAO) getCtx().getBean("jpm-dao-auth");
+            res.addObject("authorities", dao.list(dao.build()));
         }
         if (getCtx().containsBean("jpm-dao-user")) {
-            final HibernateCriteriaDAO dao = (HibernateCriteriaDAO) getCtx().getBean("jpm-dao-user");
-            res.addObject("enabledUsersCount", dao.count(new DAOListConfiguration(Restrictions.eq("enabled", true))));
-            res.addObject("disabledUsersCount", dao.count(new DAOListConfiguration(Restrictions.eq("enabled", false))));
+            final JPADAO dao = (JPADAO) getCtx().getBean("jpm-dao-user");
+            res.addObject("enabledUsersCount", dao.count(dao.build().withPredicate((cb, root) -> cb.equal(root.get("enabled"), true))));
+            res.addObject("disabledUsersCount", dao.count(dao.build().withPredicate((cb, root) -> cb.equal(root.get("enabled"), false))));
         }
         if (getCtx().containsBean("jpm-dao-group")) {
-            final HibernateCriteriaDAO dao = (HibernateCriteriaDAO) getCtx().getBean("jpm-dao-group");
-            res.addObject("groupCount", dao.count(new DAOListConfiguration()));
+            final JPADAO dao = (JPADAO) getCtx().getBean("jpm-dao-group");
+            res.addObject("groupCount", dao.count(dao.build()));
         }
         setCurrentHome("security");
         return res;
@@ -97,13 +97,24 @@ public class IndexController extends BaseController {
         response.setHeader("Content-Disposition", ContentDisposition.builder(download ? "attachment" : "inline")
                 .filename(wa.getAttachmentName(), StandardCharsets.UTF_8)
                 .build().toString());
-        response.setHeader("Cache-Control", "private, no-store");
+        // Store privately, but revalidate before reuse (also for unversioned URLs).
+        response.setHeader("Cache-Control", "private, no-cache");
         if (wa.isExternalFile()) {
             try (FileInputStream is = new FileInputStream(new File(wa.getInternalFileName()))) {
+                final String version = AttachmentVersion.hash(is, wa.getAttachmentName(), wa.getContentType());
+                if (new ServletWebRequest(getRequest(), response).checkNotModified("\"" + version + "\"")) {
+                    return;
+                }
+                is.getChannel().position(0);
                 IOUtils.copy(is, response.getOutputStream());
             }
         } else {
-            response.getOutputStream().write(wa.getAttachment());
+            final byte[] attachment = wa.getAttachment();
+            final String version = AttachmentVersion.hash(attachment, wa.getAttachmentName(), wa.getContentType());
+            if (new ServletWebRequest(getRequest(), response).checkNotModified("\"" + version + "\"")) {
+                return;
+            }
+            response.getOutputStream().write(attachment);
         }
     }
 

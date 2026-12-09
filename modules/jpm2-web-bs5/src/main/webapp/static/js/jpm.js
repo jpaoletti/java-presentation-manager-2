@@ -1447,13 +1447,15 @@ $(document).on("click", ".viewAttachmentIco", function (e) {
     var ct = $(this).data("type");
     var id = $(this).data("id");
     var entity = $(this).data("entity");
+    var version = $(this).attr("data-version");
+    var versionQuery = version ? "&v=" + encodeURIComponent(version) : "";
     var downloadable = $(this).data("downloadable");
     var $textAndPic = $('<div id="attachmentPopup"></div>');
     var html = "";
     if (ct.includes("image")) {
-        html = html + "<img id='attachmentImg' src='" + getContextPath() + "static/" + entity + "/" + id + "/downloadAttachment?download=false" + "'/>";
+        html = html + "<img id='attachmentImg' src='" + getContextPath() + "static/" + entity + "/" + id + "/downloadAttachment?download=false" + versionQuery + "'/>";
     } else if (ct.includes("pdf")) {
-        html = html + "<iframe src='" + getContextPath() + "static/" + entity + "/" + id + "/downloadAttachment?download=false" + "' style='height:500px;width:100%;'></iframe>";
+        html = html + "<iframe src='" + getContextPath() + "static/" + entity + "/" + id + "/downloadAttachment?download=false" + versionQuery + "' style='height:500px;width:100%;'></iframe>";
     } else {
         html = html + "<div class='alert alert-info' >" + messages["jpm.modal.attachment.preview"] + "</div>";
     }
@@ -1465,7 +1467,7 @@ $(document).on("click", ".viewAttachmentIco", function (e) {
             message: $textAndPic.html(),
             addClass: "modal-lg",
             callback: function () {
-                document.location = getContextPath() + "static/" + entity + "/" + id + "/downloadAttachment?download=true";
+                document.location = getContextPath() + "static/" + entity + "/" + id + "/downloadAttachment?download=true" + versionQuery;
             }
         });
     } else {

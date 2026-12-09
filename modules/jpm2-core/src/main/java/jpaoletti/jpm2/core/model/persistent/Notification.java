@@ -1,23 +1,24 @@
 package jpaoletti.jpm2.core.model.persistent;
 
+import jakarta.persistence.Convert;
+import org.hibernate.type.YesNoConverter;
 import java.util.Date;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.EnumType;
-import javax.persistence.Enumerated;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.Table;
-import javax.persistence.Temporal;
-import org.hibernate.annotations.Type;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Temporal;
 
 @Entity
 @Table(name = "notifications")
 public class Notification extends JPMPersistentObject {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(name = "description", length = 10000)
@@ -26,7 +27,7 @@ public class Notification extends JPMPersistentObject {
     @Column(name = "username")
     private String username;
 
-    @Type(type = "yes_no")
+    @Convert(converter = YesNoConverter.class)
     @Column(name = "`read`")
     private boolean read = false;
 
@@ -35,7 +36,7 @@ public class Notification extends JPMPersistentObject {
     private NotificationType type = NotificationType.None;
 
     @Column(name = "created_at")
-    @Temporal(javax.persistence.TemporalType.TIMESTAMP)
+    @Temporal(jakarta.persistence.TemporalType.TIMESTAMP)
     private Date createdAt;
 
     @Override

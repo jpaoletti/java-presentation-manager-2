@@ -1,8 +1,8 @@
 package jpaoletti.jpm2.web;
 
 import java.util.Map;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jpaoletti.jpm2.core.JPMContext;
 import jpaoletti.jpm2.core.PresentationManager;
 import jpaoletti.jpm2.core.menu.JpmMenuService;
@@ -55,6 +55,9 @@ public class JPMIterceptor implements HandlerInterceptor {
             }
             if (pathVariables.containsKey("ownerId")) {
                 getContext().setOwnerId((String) pathVariables.get("ownerId"));
+            }
+            if (pathVariables.containsKey("owner")) {
+                getContext().setOwnerContext(getJpm().getContextualEntity((String) pathVariables.get("owner")).getContext());
             }
         }
         LOG.debug("preHandle OUT entity={} op={}", getContext().getEntity(), getContext().getOperation());

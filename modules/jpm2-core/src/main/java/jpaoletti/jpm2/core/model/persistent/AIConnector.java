@@ -1,28 +1,28 @@
 package jpaoletti.jpm2.core.model.persistent;
 
+import jakarta.persistence.Convert;
+import org.hibernate.type.YesNoConverter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import javax.persistence.CascadeType;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.Enumerated;
-import javax.persistence.FetchType;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.OneToMany;
-import javax.persistence.Table;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 import jpaoletti.jpm2.core.PMException;
 import jpaoletti.jpm2.core.ai.AIConnectorConfig;
 import jpaoletti.jpm2.core.ai.AIProviderType;
 import jpaoletti.jpm2.core.crypto.SysparamCipher;
 import jpaoletti.jpm2.core.entityparam.EntityParameterDef;
 import jpaoletti.jpm2.core.entityparam.ParameterizedEntity;
-import org.hibernate.annotations.Cascade;
-import org.hibernate.annotations.Type;
 
 /**
  * Administrable AI provider connection. One row = one configured connection to a provider (Claude, OpenAI,
@@ -40,7 +40,7 @@ public class AIConnector extends JPMPersistentObject implements ParameterizedEnt
     public static final String API_KEY_PARAM = "api-key";
 
     @Id()
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private String code;
@@ -66,11 +66,10 @@ public class AIConnector extends JPMPersistentObject implements ParameterizedEnt
     @Column(name = "timeout_ms")
     private Integer timeoutMs;
 
-    @Type(type = "yes_no")
+    @Convert(converter = YesNoConverter.class)
     private boolean active = true;
 
     @OneToMany(mappedBy = "connector", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
-    @Cascade(org.hibernate.annotations.CascadeType.ALL)
     private List<AIConnectorParameter> parameters = new ArrayList<>();
 
     /**

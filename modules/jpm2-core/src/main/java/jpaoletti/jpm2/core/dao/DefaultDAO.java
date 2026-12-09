@@ -1,46 +1,14 @@
 package jpaoletti.jpm2.core.dao;
 
-import jpaoletti.jpm2.core.exception.ConfigurationException;
-import jpaoletti.jpm2.util.JPMUtils;
-
 /**
- * Default dao asuming an "Long id" identification property.
+ * DAO for the generic DAO configured by class name.
  *
- * @author jpaoletti
+ * <p>Kept for compatibility with existing bean definitions: since 2.1.0 (Hibernate 7) the legacy
+ * Hibernate Criteria implementation was removed and this class is just an alias of
+ * {@link DefaultJPADAO}.</p>
+ *
+ * @deprecated use {@link DefaultJPADAO}.
  */
-public class DefaultDAO extends HibernateCriteriaDAO<Object, Long> {
-
-    private static final org.apache.logging.log4j.Logger LOG = JPMUtils.getLogger(JPMUtils.DAO);
-
-    private String className;
-
-    @Override
-    public Long getId(Object object) {
-        try {
-            final Long id = (Long) JPMUtils.get(object, "id");
-            LOG.debug("getId className={} id={}", className, id);
-            return id;
-        } catch (ConfigurationException ex) {
-            JPMUtils.getLogger().error(ex);
-            return null;
-        }
-    }
-
-    public String getClassName() {
-        return className;
-    }
-
-    public void setClassName(String className) {
-        this.className = className;
-    }
-
-    @Override
-    public Class<Object> getPersistentClass() {
-        try {
-            return (Class<Object>) Class.forName(getClassName());
-        } catch (ClassNotFoundException ex) {
-            JPMUtils.getLogger().error(ex);
-            return null;
-        }
-    }
+@Deprecated
+public class DefaultDAO extends DefaultJPADAO {
 }

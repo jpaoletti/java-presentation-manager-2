@@ -20,7 +20,7 @@
         <maven.deploy.skip>true</maven.deploy.skip>
         <endorsed.dir>${project.build.directory}/endorsed</endorsed.dir>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <jpm.version>2.0.0</jpm.version>
+        <jpm.version>2.1.0</jpm.version>
     </properties>
     
     <!-- You may want to copy this profiles in your own project -->
@@ -74,18 +74,13 @@
         <dependency>
             <groupId>jakarta.xml.bind</groupId>
             <artifactId>jakarta.xml.bind-api</artifactId>
-            <version>3.0.0</version>
+            <version>4.0.4</version>
         </dependency>
         <dependency>
             <groupId>jakarta.annotation</groupId>
             <artifactId>jakarta.annotation-api</artifactId>
-            <version>2.1.0</version>
+            <version>3.0.0</version>
             <type>jar</type>
-        </dependency>
-        <dependency>
-            <groupId>javax.transaction</groupId>
-            <artifactId>jta</artifactId>
-            <version>1.1</version>
         </dependency>
     </dependencies>
 
@@ -112,8 +107,9 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.13.0</version>
                 <configuration>
-                    <release>17</release>
-                    
+                    <release>21</release>
+                    <!-- Spring 6.1+ resolves @RequestParam/@PathVariable names only from -parameters -->
+                    <parameters>true</parameters>
                 </configuration>
             </plugin>
             <plugin>

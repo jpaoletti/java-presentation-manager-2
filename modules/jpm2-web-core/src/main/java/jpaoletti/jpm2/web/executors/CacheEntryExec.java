@@ -5,7 +5,7 @@ import jpaoletti.jpm2.core.model.persistent.CacheAdmin;
 import jpaoletti.jpm2.core.service.CacheService;
 import java.util.List;
 import java.util.Map;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import jpaoletti.jpm2.core.JPMContext;
 import jpaoletti.jpm2.core.PMException;
 import jpaoletti.jpm2.core.model.Entity;

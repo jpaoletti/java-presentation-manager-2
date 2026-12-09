@@ -38,6 +38,11 @@ public abstract class FilteredJpaDAO extends DefaultJPADAO {
         return super.list(withRestrictions(configuration));
     }
 
+    @Override
+    public List<Object[]> listAggregated(IDAOListConfiguration configuration, List<String> groups, List<DAOAggregate> aggregates) {
+        return super.listAggregated(withRestrictions(configuration), groups, aggregates);
+    }
+
     protected JPADAOListConfiguration withRestrictions(IDAOListConfiguration configuration) {
         final JPADAOListConfiguration cfg = configuration instanceof JPADAOListConfiguration
                 ? ((JPADAOListConfiguration) configuration).clone()

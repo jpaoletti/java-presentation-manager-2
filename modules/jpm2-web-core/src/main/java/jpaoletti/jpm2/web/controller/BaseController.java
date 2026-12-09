@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import jpaoletti.jpm2.core.JPMContext;
 import jpaoletti.jpm2.core.PMException;
 import jpaoletti.jpm2.core.PresentationManager;
@@ -397,12 +397,25 @@ public class BaseController {
         return buildRedirect(null, null, entity, instanceId, operation, parameters);
     }
 
+    /**
+     * Context to use for the owner in a redirect: the one that came in the request path when redirecting to the
+     * same owner (the weak entity context can be different, e.g. {@code /jpm/owner!a/1/weak!b/sort}). Otherwise,
+     * the entity context, as before.
+     */
+    protected String getOwnerContext(Entity owner, String ownerId) {
+        if (getContext().getOwnerContext() != null && ownerId != null && ownerId.equals(getContext().getOwnerId())) {
+            return getContext().getOwnerContext();
+        }
+        return getContext().getEntityContext();
+    }
+
     public String buildRedirect(Entity owner, String ownerId, Entity entity, String instanceId, String operation, String parameters) {
         final StringBuilder sb = new StringBuilder("redirect:/jpm");
         if (owner != null) {
             sb.append("/").append(owner.getId());
-            if (getContext().getEntityContext() != null) {
-                sb.append(PresentationManager.CONTEXT_SEPARATOR).append(getContext().getEntityContext());
+            final String ownerContext = getOwnerContext(owner, ownerId);
+            if (ownerContext != null) {
+                sb.append(PresentationManager.CONTEXT_SEPARATOR).append(ownerContext);
             }
             sb.append("/").append(ownerId);
         }

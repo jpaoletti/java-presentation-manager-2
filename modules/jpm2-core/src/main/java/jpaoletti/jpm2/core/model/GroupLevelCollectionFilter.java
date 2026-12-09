@@ -1,9 +1,8 @@
 package jpaoletti.jpm2.core.model;
 
-import jpaoletti.jpm2.core.dao.DAOListConfiguration;
+import jpaoletti.jpm2.core.dao.IDAOListConfiguration;
+import jpaoletti.jpm2.core.dao.JPADAOListConfiguration;
 import jpaoletti.jpm2.core.security.User;
-import org.hibernate.criterion.Criterion;
-import org.hibernate.criterion.Restrictions;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 /**
@@ -15,7 +14,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
  *
  * @author jpaoletti
  */
-public class GroupLevelCollectionFilter implements ListFilter {
+public class GroupLevelCollectionFilter implements JPAListFilter {
 
     private static final String FILTER_ID = "groupLevelCollectionFilter";
 
@@ -25,32 +24,23 @@ public class GroupLevelCollectionFilter implements ListFilter {
     }
 
     @Override
-    public Criterion getListFilter(
-            DAOListConfiguration dlc,
-            Entity entity,
-            SessionEntityData sessionData,
-            String currentId,
-            String owner,
-            String ownerId) {
-
+    public void applyFilter(IDAOListConfiguration dlc, Entity entity, SessionEntityData sed, String currentId, String owner, String ownerId, String relatedValue) {
         try {
             // Get current authenticated user
             Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
             if (!(principal instanceof User)) {
                 // If not authenticated or not a User, show all groups (system operation)
-                return null;
+                return;
             }
-
-            User currentUser = (User) principal;
-            Integer currentUserLevel = currentUser.getMaxPrivilegeLevel();
-
+            final Integer currentUserLevel = ((User) principal).getMaxPrivilegeLevel();
+            if (currentUserLevel == null) {
+                return;
+            }
             // Only show groups with level >= current user's level
             // (equal or lower privilege than current user)
-            return Restrictions.ge("level", currentUserLevel);
-
+            ((JPADAOListConfiguration) dlc).withPredicate((cb, root) -> cb.ge(root.get("level"), currentUserLevel));
         } catch (Exception e) {
             // If any error occurs, show all groups (fail-open for system operations)
-            return null;
         }
     }
 }

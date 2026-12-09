@@ -1,23 +1,24 @@
 package jpaoletti.jpm2.core.model.persistent;
 
+import jakarta.persistence.Convert;
+import org.hibernate.type.YesNoConverter;
 import jpaoletti.jpm2.core.model.AuditMaskable;
 import jpaoletti.jpm2.core.model.Exportable;
 import jpaoletti.jpm2.core.sysparam.SysparamType;
 import java.util.Date;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.EnumType;
-import javax.persistence.Enumerated;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.Table;
-import javax.persistence.Temporal;
-import javax.persistence.TemporalType;
-import javax.persistence.Transient;
-import javax.persistence.UniqueConstraint;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Temporal;
+import jakarta.persistence.TemporalType;
+import jakarta.persistence.Transient;
+import jakarta.persistence.UniqueConstraint;
 import jpaoletti.jpm2.core.PMException;
-import org.hibernate.annotations.Type;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -35,7 +36,7 @@ import org.json.JSONObject;
 public class Sysparam extends JPMPersistentObject implements Exportable, AuditMaskable {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(name = "param_key")
@@ -51,7 +52,7 @@ public class Sysparam extends JPMPersistentObject implements Exportable, AuditMa
     @Column(name = "param_group")
     private String group;
 
-    @Type(type = "yes_no")
+    @Convert(converter = YesNoConverter.class)
     private boolean cached;
 
     @Column(name = "read_role")

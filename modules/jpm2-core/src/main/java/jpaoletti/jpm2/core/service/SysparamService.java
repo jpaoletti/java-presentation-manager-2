@@ -149,7 +149,7 @@ public class SysparamService extends JPMServiceBase {
                     p.setGroup(def.getGroup());
                     p.setCached(def.isCached());
                     p.setValue(def.isSecret() ? null : def.getDefaultRaw());
-                    session.save(p);
+                    session.persist(p);
                     seeded++;
                 }
             }
@@ -193,7 +193,7 @@ public class SysparamService extends JPMServiceBase {
                     sg.setIcon("fas fa-folder");
                     sg.setCollapsed(true);
                     sg.setSortOrder(0);
-                    session.save(sg);
+                    session.persist(sg);
                     seeded++;
                 }
             }

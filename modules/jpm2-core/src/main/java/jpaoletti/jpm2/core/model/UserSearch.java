@@ -1,23 +1,24 @@
 package jpaoletti.jpm2.core.model;
 
+import jakarta.persistence.Convert;
+import org.hibernate.type.YesNoConverter;
 import java.io.Serializable;
-import javax.persistence.Column;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.Table;
-import org.hibernate.annotations.Type;
+import jakarta.persistence.Column;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 
 /**
  * WORK IN PROCESS
  * @author jpaoletti
  */
-@javax.persistence.Entity
+@jakarta.persistence.Entity
 @Table(name = "jpm_user_searchs")
 public class UserSearch implements Serializable {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(nullable = true)
@@ -31,7 +32,7 @@ public class UserSearch implements Serializable {
     @Column(nullable = false)
     private String field;
 
-    @Type(type = "yes_no")
+    @Convert(converter = YesNoConverter.class)
     private boolean enabled;
 
     @Column(nullable = true, columnDefinition = "LONGTEXT")

@@ -1,16 +1,17 @@
 package jpaoletti.jpm2.core.model.persistent;
 
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.ManyToOne;
-import javax.persistence.Table;
+import jakarta.persistence.Convert;
+import org.hibernate.type.YesNoConverter;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import jpaoletti.jpm2.core.entityparam.EntityParameter;
 import jpaoletti.jpm2.core.entityparam.ParameterizedEntity;
 import jpaoletti.jpm2.core.sysparam.SysparamType;
-import org.hibernate.annotations.Type;
 
 /**
  * A single name/value parameter belonging to an {@link AIConnector}. When {@code encrypted} is set, the
@@ -23,13 +24,13 @@ import org.hibernate.annotations.Type;
 public class AIConnectorParameter extends JPMPersistentObject implements EntityParameter {
 
     @Id()
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private String name;
     private String value;
 
-    @Type(type = "yes_no")
+    @Convert(converter = YesNoConverter.class)
     private boolean encrypted;
 
     @ManyToOne(optional = false)

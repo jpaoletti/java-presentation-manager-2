@@ -11,11 +11,10 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jpaoletti.jpm2.core.PMException;
 import static jpaoletti.jpm2.core.converter.ToStringConverter.DISPLAY_PATTERN;
-import jpaoletti.jpm2.core.dao.DAOListConfiguration;
 import jpaoletti.jpm2.core.dao.DAOOrder;
 import jpaoletti.jpm2.core.dao.IDAOListConfiguration;
 import jpaoletti.jpm2.core.dao.JPADAOListConfiguration;
@@ -28,7 +27,6 @@ import jpaoletti.jpm2.core.model.Entity;
 import jpaoletti.jpm2.core.model.EntityInstance;
 import jpaoletti.jpm2.core.model.Field;
 import jpaoletti.jpm2.core.model.JPAListFilter;
-import jpaoletti.jpm2.core.model.ListFilter;
 import jpaoletti.jpm2.core.model.ListSort;
 import jpaoletti.jpm2.core.model.Operation;
 import jpaoletti.jpm2.core.model.PaginatedList;
@@ -39,8 +37,6 @@ import jpaoletti.jpm2.core.model.UserSearch;
 import jpaoletti.jpm2.core.search.ISearchResult;
 import jpaoletti.jpm2.core.search.ISearcher;
 import jpaoletti.jpm2.core.search.JPASearchResult;
-import jpaoletti.jpm2.core.search.Searcher;
-import jpaoletti.jpm2.core.search.Searcher.DescribedCriterion;
 import jpaoletti.jpm2.core.service.MiscEntityService;
 import jpaoletti.jpm2.util.JPMUtils;
 import jpaoletti.jpm2.web.ObjectConverterData;
@@ -51,11 +47,6 @@ import org.apache.commons.text.StringEscapeUtils;
 import org.apache.poi.ss.SpreadsheetVersion;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.streaming.SXSSFWorkbook;
-import org.hibernate.criterion.Criterion;
-import org.hibernate.criterion.Disjunction;
-import org.hibernate.criterion.MatchMode;
-import org.hibernate.criterion.Order;
-import org.hibernate.criterion.Restrictions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -67,10 +58,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.ModelAndView;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.Path;
-import javax.persistence.criteria.Predicate;
-import javax.persistence.criteria.Root;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import java.util.function.BiFunction;
 
 /**
  *
@@ -126,92 +118,7 @@ public class ListController extends BaseController {
             final IDAOListConfiguration cl = entity.getDao(getContext().getEntityContext()).build();
             cl.setFrom((page - 1) * ps);
             cl.setMax(ps);
-            if (cl instanceof DAOListConfiguration) {
-                final DAOListConfiguration hcl = (DAOListConfiguration) cl;
-                final List<Criterion> restrictions = new ArrayList<>();
-                if (filter != null && !"".equals(filter)) {
-                    final ListFilter lfilter = (ListFilter) ctx.getBean(filter);
-                    synchronized (lfilter) {
-                        if (lfilter instanceof RelatedListFilter) {
-                            ((RelatedListFilter) lfilter).setRelatedValue(relatedValue);
-                        }
-                        final Criterion c = lfilter.getListFilter(hcl, entity, getSessionEntityData(entity), currentId, owner, ownerId);
-                        if (c != null) {
-                            restrictions.add(c);
-                        }
-                    }
-                }
-                if (!"".equals(query)) {
-                    final Map<String, String[]> searcherParameters = new LinkedHashMap();
-                    searcherParameters.put("value", new String[]{query});
-                    searcherParameters.put("operator", new String[]{"li"});
-                    if (!textField.contains("{")) {
-                        final Field field = entity.getFieldById(textField, getContext().getEntityContext());
-                        if (field.getSearcher() == null) {
-                            restrictions.add(Restrictions.ilike(field.getProperty(), query, MatchMode.ANYWHERE));
-                        } else if (field.getSearcher() instanceof Searcher) {
-                            try {
-                                final DescribedCriterion dc = ((Searcher) field.getSearcher()).build(entity, field, searcherParameters);
-                                for (DAOListConfiguration.DAOListConfigurationAlias alias : dc.getAliases()) {
-                                    hcl.withAlias(alias.getProperty(), alias.getAlias());
-                                }
-                                restrictions.add(dc.getCriterion());
-                            } catch (Exception e) {
-                            }
-                        } else {
-                            restrictions.add(Restrictions.ilike(field.getProperty(), query, MatchMode.ANYWHERE));
-                        }
-                    } else {
-                        final Disjunction disjunction = Restrictions.disjunction();
-                        final Matcher matcher = DISPLAY_PATTERN.matcher(textField);
-                        while (matcher.find()) {
-                            final String _display_field = matcher.group().replaceAll("\\{", "").replaceAll("\\}", "");
-                            if (!_display_field.startsWith("!")) {
-                                final Field field2 = entity.getFieldById(_display_field, getContext().getEntityContext());
-                                final String property = field2.getProperty();
-                                if (property.contains(".")) {
-                                    final String alias = property.substring(0, property.indexOf("."));
-                                    hcl.withAlias(alias, alias);
-                                }
-                                if (field2.getSearcher() == null) {
-                                    disjunction.add(Restrictions.ilike(property, query, MatchMode.ANYWHERE));
-                                } else if (field2.getSearcher() instanceof Searcher) {
-                                    try {
-                                        final DescribedCriterion dc = ((Searcher) field2.getSearcher()).build(entity, field2, searcherParameters);
-                                        for (DAOListConfiguration.DAOListConfigurationAlias alias : dc.getAliases()) {
-                                            hcl.withAlias(alias.getProperty(), alias.getAlias());
-                                        }
-                                        disjunction.add(dc.getCriterion());
-                                    } catch (Exception e) {
-                                    }
-                                } else {
-                                    disjunction.add(Restrictions.ilike(property, query, MatchMode.ANYWHERE));
-                                }
-                            }
-                        }
-                        restrictions.add(disjunction);
-                    }
-                }
-                if (sortBy != null && !sortBy.equals("")) {
-                    if (sortBy.startsWith("-")) {
-                        hcl.withOrder(Order.desc(sortBy.substring(1)));
-                    } else {
-                        hcl.withOrder(Order.asc(sortBy));
-                    }
-                }
-                if (StringUtils.isNotEmpty(owner) && entity.getOwner() != null) {
-                    final ContextualEntity cowner = getJpm().getContextualEntity(owner);
-                    if (cowner != null) {
-                        final Object ownerObject = cowner.getDao().get(ownerId);
-                        restrictions.add(Restrictions.eq(entity.getOwner().getLocalProperty(), ownerObject));
-                    }
-                }
-                final List list = entity.getDao(getContext().getEntityContext()).list(hcl.withRestrictions(restrictions));
-                r.setMore(list.size() == ps);
-                for (Object object : list) {
-                    getObjectDisplay(r, entity, object, useToString, textField);
-                }
-            } else if (cl instanceof JPADAOListConfiguration) {
+            {
                 final JPADAOListConfiguration jcl = (JPADAOListConfiguration) cl;
                 if (filter != null && !"".equals(filter)) {
                     final Object f = ctx.getBean(filter);
@@ -240,7 +147,7 @@ public class ListController extends BaseController {
                         }
                     } else {
                         final List<JPASearchResult.JPAAlias> aliases = new ArrayList<>();
-                        final List<java.util.function.BiFunction<CriteriaBuilder, Root, Predicate>> preds = new ArrayList<>();
+                        final List<BiFunction<CriteriaBuilder, Root, Predicate>> preds = new ArrayList<>();
                         final Matcher matcher = DISPLAY_PATTERN.matcher(textField);
                         while (matcher.find()) {
                             final String _display_field = matcher.group().replaceAll("\\{", "").replaceAll("\\}", "");
@@ -664,7 +571,7 @@ public class ListController extends BaseController {
         }
         if (StringUtils.isNotEmpty(filter)) {
             final Class<?> type = ctx.getType(filter);
-            if (type != null && !ListFilter.class.isAssignableFrom(type) && !JPAListFilter.class.isAssignableFrom(type)) {
+            if (type != null && !JPAListFilter.class.isAssignableFrom(type)) {
                 return false;
             }
         }

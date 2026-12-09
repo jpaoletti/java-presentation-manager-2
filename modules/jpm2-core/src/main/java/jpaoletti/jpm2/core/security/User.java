@@ -1,19 +1,20 @@
 package jpaoletti.jpm2.core.security;
 
+import jakarta.persistence.Convert;
+import org.hibernate.type.YesNoConverter;
 import jakarta.xml.bind.annotation.XmlTransient;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
-import javax.persistence.Column;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.JoinTable;
-import javax.persistence.ManyToMany;
-import javax.persistence.MappedSuperclass;
-import javax.persistence.Transient;
-import org.hibernate.annotations.Type;
+import jakarta.persistence.Column;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.MappedSuperclass;
+import jakarta.persistence.Transient;
 import org.springframework.security.core.userdetails.UserDetails;
 
 /**
@@ -33,18 +34,18 @@ public abstract class User implements Serializable, UserDetails {
     @Column(name = "login_attemps")
     private Integer loginAttemps = 0;
 
-    @Type(type = "yes_no")
+    @Convert(converter = YesNoConverter.class)
     private boolean enabled;
 
-    @Type(type = "yes_no")
+    @Convert(converter = YesNoConverter.class)
     @Column(name = "account_non_expired")
     private boolean accountNonExpired;
 
-    @Type(type = "yes_no")
+    @Convert(converter = YesNoConverter.class)
     @Column(name = "account_non_locked")
     private boolean accountNonLocked;
 
-    @Type(type = "yes_no")
+    @Convert(converter = YesNoConverter.class)
     @Column(name = "credentials_non_expired")
     private boolean credentialsNonExpired;
 

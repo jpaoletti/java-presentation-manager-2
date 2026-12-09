@@ -475,7 +475,7 @@ public class JPMUtils implements ApplicationContextAware {
      */
     public static void executeInNewSessionNoTx(org.hibernate.SessionFactory sessionFactory, ExecutableInNewSession executable, ExecutableInNewSessionOnError onError) {
         try (org.hibernate.Session session = sessionFactory.openSession()) {
-            org.springframework.transaction.support.TransactionSynchronizationManager.bindResource(sessionFactory, new org.springframework.orm.hibernate5.SessionHolder(session));
+            org.springframework.transaction.support.TransactionSynchronizationManager.bindResource(sessionFactory, new org.springframework.orm.jpa.hibernate.SessionHolder(session));
             executable.execute(session, null);
         } catch (Exception e) {
             getLogger().error("Error en ejecucion de executeInNewSession", e);

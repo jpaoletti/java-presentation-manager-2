@@ -1,9 +1,7 @@
 package jpaoletti.jpm2.web.controller;
 
 import jpaoletti.jpm2.core.PMException;
-import jpaoletti.jpm2.core.dao.DAOListConfiguration;
-import jpaoletti.jpm2.core.dao.HibernateCriteriaDAO;
-import org.hibernate.criterion.Restrictions;
+import jpaoletti.jpm2.core.dao.JPADAO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,17 +28,17 @@ public class IndexController extends BaseController {
     public ModelAndView security() {
         final ModelAndView res = new ModelAndView("security");
         if (getCtx().containsBean("jpm-dao-auth")) {
-            final HibernateCriteriaDAO dao = (HibernateCriteriaDAO) getCtx().getBean("jpm-dao-auth");
-            res.addObject("authorities", dao.list(new DAOListConfiguration()));
+            final JPADAO dao = (JPADAO) getCtx().getBean("jpm-dao-auth");
+            res.addObject("authorities", dao.list(dao.build()));
         }
         if (getCtx().containsBean("jpm-dao-user")) {
-            final HibernateCriteriaDAO dao = (HibernateCriteriaDAO) getCtx().getBean("jpm-dao-user");
-            res.addObject("enabledUsersCount", dao.count(new DAOListConfiguration(Restrictions.eq("enabled", true))));
-            res.addObject("disabledUsersCount", dao.count(new DAOListConfiguration(Restrictions.eq("enabled", false))));
+            final JPADAO dao = (JPADAO) getCtx().getBean("jpm-dao-user");
+            res.addObject("enabledUsersCount", dao.count(dao.build().withPredicate((cb, root) -> cb.equal(root.get("enabled"), true))));
+            res.addObject("disabledUsersCount", dao.count(dao.build().withPredicate((cb, root) -> cb.equal(root.get("enabled"), false))));
         }
         if (getCtx().containsBean("jpm-dao-group")) {
-            final HibernateCriteriaDAO dao = (HibernateCriteriaDAO) getCtx().getBean("jpm-dao-group");
-            res.addObject("groupCount", dao.count(new DAOListConfiguration()));
+            final JPADAO dao = (JPADAO) getCtx().getBean("jpm-dao-group");
+            res.addObject("groupCount", dao.count(dao.build()));
         }
         setCurrentHome("security");
         return res;

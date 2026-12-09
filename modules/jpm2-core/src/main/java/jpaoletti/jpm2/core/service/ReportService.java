@@ -6,14 +6,17 @@ import java.util.Date;
 import java.util.List;
 import jpaoletti.jpm2.core.PMException;
 import jpaoletti.jpm2.core.converter.Converter;
-import jpaoletti.jpm2.core.dao.DAOListConfiguration;
+import jpaoletti.jpm2.core.dao.DAOAggregate;
+import jpaoletti.jpm2.core.dao.DAOOrder;
 import jpaoletti.jpm2.core.dao.EntityReportUserSaveDAO;
-import jpaoletti.jpm2.core.dao.HibernateCriteriaDAO;
+import jpaoletti.jpm2.core.dao.JPADAO;
+import jpaoletti.jpm2.core.dao.JPADAOListConfiguration;
 import jpaoletti.jpm2.core.exception.FieldNotFoundException;
 import jpaoletti.jpm2.core.model.ContextualEntity;
 import jpaoletti.jpm2.core.model.reports.EntityReport;
 import jpaoletti.jpm2.core.model.reports.EntityReportData;
 import jpaoletti.jpm2.core.model.Field;
+import jpaoletti.jpm2.core.model.ListSort;
 import jpaoletti.jpm2.core.model.SearchCriteria;
 import jpaoletti.jpm2.core.model.reports.EntityReportDataFilter;
 import jpaoletti.jpm2.core.model.reports.EntityReportDataFormula;
@@ -23,7 +26,6 @@ import jpaoletti.jpm2.core.model.reports.EntityReportResult;
 import jpaoletti.jpm2.core.model.reports.EntityReportUserSave;
 import jpaoletti.jpm2.core.search.ISearchResult;
 import jpaoletti.jpm2.core.search.ISearcher;
-import jpaoletti.jpm2.core.search.Searcher;
 import jpaoletti.jpm2.util.JPMUtils;
 import jpaoletti.jpm2.util.XlsUtils;
 import static jpaoletti.jpm2.util.XlsUtils.replaceHtmlCodeAccents;
@@ -40,12 +42,6 @@ import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
-import org.hibernate.Criteria;
-import org.hibernate.criterion.Criterion;
-import org.hibernate.criterion.Order;
-import org.hibernate.criterion.ProjectionList;
-import org.hibernate.criterion.Projections;
-import org.hibernate.criterion.Restrictions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Service;
@@ -63,7 +59,8 @@ public class ReportService extends JPMServiceBase {
     private EntityReportUserSaveDAO entityReportUserSaveDAO;
 
     public EntityReportResult getResult(EntityReport report, EntityReportData reportData, boolean converted) throws FieldNotFoundException {
-        final DAOListConfiguration cfg = new DAOListConfiguration();
+        final JPADAO dao = (JPADAO) report.getEntity().getDao();
+        final JPADAOListConfiguration cfg = dao.build();
         sanitize(report, reportData);
 
         if (report.getFixedData() != null) {
@@ -82,30 +79,20 @@ public class ReportService extends JPMServiceBase {
         for (EntityReportDataFilter filter : reportData.getFilters()) {
             final Field field = report.getEntity().getFieldById(filter.getField(), null);
 
-            // Handle both Hibernate Searcher and JPA ISearcher
             final Object searcher = field.getSearcher();
-            if (searcher instanceof Searcher) {
-                // Hibernate Searcher (expected for reports)
-                final Searcher.DescribedCriterion build = ((Searcher) searcher).build(report.getEntity(), field, filter.getParameterMap());
+            if (searcher instanceof ISearcher) {
+                final ISearchResult build = ((ISearcher) searcher).build(report.getEntity(), field, filter.getParameterMap());
                 if (build != null) {
-                    searchCriteria.addDefinition(field.getId(), build);
+                    searchCriteria.addSearchResult(field.getId(), build);
                     JPMUtils.getLogger().debug("ReportService.getResult --- FILTER : " + field.getId() + " | " + build.getDescription());
                 }
-            } else if (searcher instanceof ISearcher) {
-                // JPA ISearcher (not typically used with reports, but handle it gracefully)
-                JPMUtils.getLogger().warn("ReportService.getResult --- JPA ISearcher not supported for reports. Field: " + field.getId());
             }
         }
-        final Criterion search = searchCriteria.getCriterion();
-        if (search != null) {
-            cfg.getRestrictions().add(search);
-            cfg.getAliases().addAll(searchCriteria.getAliases());
-        }
-        //Not very happy with this. Needs generalization.
-        final Criteria c = ((HibernateCriteriaDAO) report.getEntity().getDao()).getBaseCriteria(cfg);
+        searchCriteria.applyTo(cfg);
 
         //Only show descriptive fields
         final List<String> visibleFields = new ArrayList<>();
+        final List list;
         if (isDetailed(report, reportData)) {
             visibleFields.addAll(reportData.getVisibleFields());
             if (!StringUtils.isEmpty(reportData.getSortField())) {
@@ -113,38 +100,31 @@ public class ReportService extends JPMServiceBase {
                 JPMUtils.getLogger().debug("ReportService.getResult --- SORT FIELD  : " + reportData.getSortField());
                 JPMUtils.getLogger().debug("ReportService.getResult --- SORT DIREC  : " + reportData.getSortDirection());
                 //We may need to sort some of the internal data , like an object attribute
-                switch (reportData.getSortDirection()) {
-                    case ASC:
-                        c.addOrder(Order.asc(field.getProperty()));
-                        break;
-                    case DESC:
-                        c.addOrder(Order.desc(field.getProperty()));
-                        break;
-                }
+                cfg.withOrder(new DAOOrder(field.getProperty(), reportData.getSortDirection() != ListSort.SortDirection.DESC));
             }
+            list = dao.list(cfg);
         } else {
-            final ProjectionList pl = Projections.projectionList();
+            final List<String> groups = new ArrayList<>();
             for (String group : reportData.getGroups()) {
                 if (!StringUtils.isBlank(group)) {
-                    pl.add(Projections.groupProperty(group));
+                    groups.add(group);
                     visibleFields.add(group);
                     JPMUtils.getLogger().debug("ReportService.getResult --- GROUP : " + group);
                 }
             }
+            final List<DAOAggregate> aggregates = new ArrayList<>();
             for (EntityReportDataFormula formula : reportData.getFormulas()) {
-                addFormulaProjections(report, formula, pl);
+                aggregates.add(toAggregate(report, formula));
                 visibleFields.add(formula.getField());
                 JPMUtils.getLogger().debug("ReportService.getResult --- FORMULA : " + formula.getField());
             }
-            pl.add(Projections.rowCount());
             visibleFields.add("#");
             JPMUtils.getLogger().debug("ReportService.getResult --- VIEW COUNT ");
-            c.setProjection(pl);
+            list = dao.listAggregated(cfg, groups, aggregates);
         }
         if (!converted) {
-            return new EntityReportResult(c.list(), null, visibleFields);
+            return new EntityReportResult(list, null, visibleFields);
         }
-        final List list = c.list();
         JPMUtils.getLogger().debug("ReportService.getResult --- CONVERTING DATA ");
         final List<List<String>> result = new ArrayList<>();
         JPMUtils.getLogger().debug("ReportService.getResult --- DATA COUNT: " + list.size());
@@ -289,54 +269,13 @@ public class ReportService extends JPMServiceBase {
     }
 
     public List getGraphicResult(EntityReport report, EntityReportData reportData, EntityReportDataGraphic graphicData, boolean converted) throws FieldNotFoundException {
-        final DAOListConfiguration cfg = new DAOListConfiguration();
-
-        final SearchCriteria searchCriteria = new SearchCriteria();
-//        for (EntityReportDataFilter filter : graphicData.getFilters()) {
-//            final Field field = report.getEntity().getFieldById(filter.getField(), null);
-//            final Searcher.DescribedCriterion build = field.getSearcher().build(field, filter.getParameterMap());
-//            searchCriteria.addDefinition(field.getId(), build);
-//        }
-        final Criterion search = searchCriteria.getCriterion();
-        if (search != null) {
-            cfg.getRestrictions().add(search);
-            cfg.getAliases().addAll(searchCriteria.getAliases());
-        }
-        //Not very happy with this. Needs generalization.
-        final Criteria c = ((HibernateCriteriaDAO) report.getEntity().getDao()).getBaseCriteria(cfg);
-
-        //Only show descriptive fields
-        final ProjectionList pl = Projections.projectionList();
-        final List<String> visibleFields = new ArrayList<>();
-        return c.list();
+        final JPADAO dao = (JPADAO) report.getEntity().getDao();
+        return dao.list(dao.build());
     }
 
-    protected void addFormulaProjections(EntityReport report, EntityReportDataFormula formula, final ProjectionList pl) throws FieldNotFoundException {
+    protected DAOAggregate toAggregate(EntityReport report, EntityReportDataFormula formula) throws FieldNotFoundException {
         final Field field = report.getEntity().getFieldById(formula.getField(), null);
-        switch (formula.getFormula()) {
-            case AVG:
-                pl.add(Projections.avg(field.getProperty()));
-                break;
-            case SUM:
-                pl.add(Projections.sum(field.getProperty()));
-                break;
-            case MIN:
-                pl.add(Projections.min(field.getProperty()));
-                break;
-            case MAX:
-                pl.add(Projections.max(field.getProperty()));
-                break;
-        }
-    }
-
-    public void addAlias(Criteria c, Field field, List<String> aliases) {
-        if (field.getProperty().contains(".")) {//need an alias
-            final String alias = field.getProperty().substring(0, field.getProperty().indexOf("."));
-            if (!aliases.contains(alias)) {
-                c.createAlias(alias, alias);
-                aliases.add(alias);
-            }
-        }
+        return new DAOAggregate(field.getProperty(), DAOAggregate.Function.valueOf(formula.getFormula().name()));
     }
 
     @Transactional
@@ -351,11 +290,14 @@ public class ReportService extends JPMServiceBase {
     }
 
     public List<EntityReportUserSave> getUserSaves(String username) {
-        return entityReportUserSaveDAO.list(new DAOListConfiguration(Restrictions.eq("username", username)));
+        return entityReportUserSaveDAO.list(entityReportUserSaveDAO.build()
+                .withPredicate((cb, root) -> cb.equal(root.get("username"), username)));
     }
 
     public EntityReportUserSave getUserSave(Long id, String username) {
-        return entityReportUserSaveDAO.find(new DAOListConfiguration(Restrictions.eq("username", username), Restrictions.eq("id", id)));
+        return entityReportUserSaveDAO.find(entityReportUserSaveDAO.build()
+                .withPredicate((cb, root) -> cb.equal(root.get("username"), username))
+                .withPredicate((cb, root) -> cb.equal(root.get("id"), id)));
     }
 
     @Transactional

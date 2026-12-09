@@ -1,6 +1,6 @@
 package jpaoletti.jpm2.web.converter;
 
-import javax.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpSession;
 import jpaoletti.jpm2.core.exception.ConverterException;
 import jpaoletti.jpm2.core.exception.FieldNotFoundException;
 import jpaoletti.jpm2.core.exception.IgnoreConvertionException;

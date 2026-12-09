@@ -1,6 +1,6 @@
 package jpaoletti.jpm2.core.search.jpa;
 
-import javax.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.JoinType;
 import jpaoletti.jpm2.core.model.Field;
 import jpaoletti.jpm2.core.search.JPASearchResult;
 
@@ -55,8 +55,8 @@ public class JPASearcherHelper {
      * @return el Path navegado
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static javax.persistence.criteria.Path path(javax.persistence.criteria.Path from, String property) {
-        javax.persistence.criteria.Path p = from;
+    public static jakarta.persistence.criteria.Path path(jakarta.persistence.criteria.Path from, String property) {
+        jakarta.persistence.criteria.Path p = from;
         for (String part : property.split("[.]")) {
             p = p.get(part);
         }

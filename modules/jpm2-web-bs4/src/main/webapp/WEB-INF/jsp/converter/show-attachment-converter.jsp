@@ -3,7 +3,7 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <c:if test="${not empty param.len}">
     <%--<spring:message code="jpm.converter.showfile.bytes.text" text="File: ?" arguments="${param.len}" /> --%>
-    <span data-type="${fn:escapeXml(param.contentType)}" data-id="${fn:escapeXml(param.noteId)}" data-entity="${fn:escapeXml(param.entity)}" class="viewAttachmentIco fas fa-search"></span> &nbsp;
+    <span data-version="${fn:escapeXml(param.version)}" data-type="${fn:escapeXml(param.contentType)}" data-id="${fn:escapeXml(param.noteId)}" data-entity="${fn:escapeXml(param.entity)}" class="viewAttachmentIco fas fa-search"></span> &nbsp;
     ${fn:escapeXml(param.attachmentName)} (${fn:escapeXml(param.len)})
 </c:if>
 <c:if test="${empty param.len}">

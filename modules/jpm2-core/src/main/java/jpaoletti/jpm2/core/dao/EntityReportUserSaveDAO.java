@@ -1,15 +1,14 @@
 package jpaoletti.jpm2.core.dao;
 
-import jpaoletti.jpm2.core.model.reports.EntityReportUserSave;
-
 /**
+ * DAO for saved entity reports.
  *
- * @author jpaoletti
+ * <p>Kept for compatibility with existing bean definitions: since 2.1.0 (Hibernate 7) the legacy
+ * Hibernate Criteria implementation was removed and this class is just an alias of
+ * {@link EntityReportUserSaveJpaDAO}.</p>
+ *
+ * @deprecated use {@link EntityReportUserSaveJpaDAO}.
  */
-public class EntityReportUserSaveDAO extends HibernateCriteriaDAO<EntityReportUserSave, String> {
-
-    @Override
-    public String getId(Object object) {
-        return Long.toString(((EntityReportUserSave) object).getId());
-    }
+@Deprecated
+public class EntityReportUserSaveDAO extends EntityReportUserSaveJpaDAO {
 }

@@ -1,19 +1,20 @@
 package jpaoletti.jpm2.core.model.persistent;
 
+import jakarta.persistence.Convert;
+import org.hibernate.type.YesNoConverter;
 import java.io.Serializable;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Objects;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.Table;
-import javax.persistence.Temporal;
-import javax.persistence.TemporalType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Temporal;
+import jakarta.persistence.TemporalType;
 import org.hibernate.annotations.Formula;
-import org.hibernate.annotations.Type;
 
 /**
  * History of DDL migration blocks applied at boot by {@code DdlMigrationService}: one row per
@@ -32,7 +33,7 @@ import org.hibernate.annotations.Type;
 public class DdlMigration implements Serializable {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     /**
@@ -52,7 +53,7 @@ public class DdlMigration implements Serializable {
     private String statement;
 
     /** Whether the statement executed without error. */
-    @Type(type = "yes_no")
+    @Convert(converter = YesNoConverter.class)
     private boolean success;
 
     /** Error message when {@link #success} is false; null otherwise. */

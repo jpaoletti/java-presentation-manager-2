@@ -1,10 +1,10 @@
 package jpaoletti.jpm2.web;
 
 import java.io.IOException;
-import javax.servlet.FilterChain;
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.hibernate.FlushMode;
 import org.hibernate.SessionFactory;
 import org.springframework.web.context.WebApplicationContext;
@@ -25,7 +25,7 @@ public class JpmHibernateFilter extends OncePerRequestFilter {
         try {
             final SessionFactory sessionFactory = lookupSessionFactory();
             if (sessionFactory != null) {
-                sessionFactory.getCurrentSession().setFlushMode(FlushMode.COMMIT);
+                sessionFactory.getCurrentSession().setHibernateFlushMode(FlushMode.COMMIT);
             }
         } catch (Exception e) {
             //Just in case

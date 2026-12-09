@@ -1,7 +1,7 @@
 package jpaoletti.jpm2.core.security;
 
-import javax.persistence.Entity;
-import javax.persistence.Table;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
 
 /**
  * Overrides User to make it specific.

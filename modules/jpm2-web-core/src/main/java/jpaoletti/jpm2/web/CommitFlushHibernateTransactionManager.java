@@ -3,7 +3,7 @@ package jpaoletti.jpm2.web;
 import org.hibernate.FlushMode;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
-import org.springframework.orm.hibernate5.HibernateTransactionManager;
+import org.springframework.orm.jpa.hibernate.HibernateTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 
 public class CommitFlushHibernateTransactionManager extends HibernateTransactionManager {

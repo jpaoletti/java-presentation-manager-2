@@ -42,8 +42,14 @@
             <password-encoder ref="encoder" />
         </authentication-provider>
     </authentication-manager>
-    <global-method-security pre-post-annotations="enabled" />
+    <method-security />
+    <!-- No "ROLE_" prefix: JPM authorities are used as they are -->
+    <beans:bean class="org.springframework.security.config.core.GrantedAuthorityDefaults">
+        <beans:constructor-arg value=""/>
+    </beans:bean>
     <beans:bean class="jpaoletti.jpm2.web.DefaultRolesPrefixPostProcessor"/>
+    <!-- Needed by the JSP <sec:authorize access="..."> tags -->
+    <beans:bean class="jpaoletti.jpm2.web.JpmWebSecurityExpressionHandler"/>
     
     <websocket:message-broker application-destination-prefix="/jpm" >
         <websocket:stomp-endpoint path="/jpm-websocket">

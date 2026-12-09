@@ -10,6 +10,21 @@
          jpm_menu table (sql/jpm_menu.mysql.sql) and turns on the jpm.menu.dynamic sysparam.
          Needs the sysparam module (sysparamService). -->
 
+    <!-- Editable string shown only in show/add/edit. Defined here so the module does not
+         depend on beans of the application (editable-string-config-nolist lives in
+         jpaoletti-generics, not in the framework). -->
+    <util:list id="jpm-menu-string-config-nolist" value-type="jpaoletti.jpm2.core.model.FieldConfig">
+        <bean class="jpaoletti.jpm2.core.model.FieldConfig">
+            <property name="operations" value="show"/>
+            <property name="converter" ref="jpm-converter-editable"/>
+        </bean>
+        <bean class="jpaoletti.jpm2.core.model.FieldConfig">
+            <property name="operations" value="add edit"/>
+            <property name="converter" ref="jpm-converter-edit-string"/>
+        </bean>
+        <ref bean="xls-config" />
+    </util:list>
+
     <bean id="jpmMenuService" class="jpaoletti.jpm2.core.menu.JpmMenuService" />
     <bean id="jpmMenuSysparamModule" class="jpaoletti.jpm2.core.menu.JpmMenuSysparamModule" />
     <bean id="jpmMenuGroupFilter" class="jpaoletti.jpm2.core.menu.JpmMenuGroupFilter" />
@@ -128,16 +143,16 @@
                 </bean>
                 <bean class="jpaoletti.jpm2.core.model.Field">
                     <property name="id" value="url" />
-                    <property name="configs" ref="editable-string-config-nolist" />
+                    <property name="configs" ref="jpm-menu-string-config-nolist" />
                 </bean>
                 <bean class="jpaoletti.jpm2.core.model.Field">
                     <property name="id" value="authorities" />
-                    <property name="configs" ref="editable-string-config-nolist" />
+                    <property name="configs" ref="jpm-menu-string-config-nolist" />
                 </bean>
                 <bean class="jpaoletti.jpm2.core.model.Field">
                     <property name="id" value="userCondition" />
                     <property name="width" value="150px" />
-                    <property name="configs" ref="editable-string-config-nolist" />
+                    <property name="configs" ref="jpm-menu-string-config-nolist" />
                 </bean>
                 <bean class="jpaoletti.jpm2.core.model.Field">
                     <property name="id" value="sortOrder" />

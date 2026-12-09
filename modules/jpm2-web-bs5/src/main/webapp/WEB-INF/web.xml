@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<web-app version="3.0" xmlns="http://java.sun.com/xml/ns/javaee" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://java.sun.com/xml/ns/javaee http://java.sun.com/xml/ns/javaee/web-app_3_0.xsd">
+<web-app version="6.1" xmlns="https://jakarta.ee/xml/ns/jakartaee" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_1.xsd">
 
     <!-- Forces UTF-8 on request/response. First filter: request.setCharacterEncoding("UTF-8")
          must run before Spring decodes the @PathVariable; otherwise Spring's UrlPathHelper
@@ -27,14 +27,10 @@
     </filter-mapping>
     <filter>
         <filter-name>hibernateFilter</filter-name>
-        <filter-class>org.springframework.orm.hibernate5.support.OpenSessionInViewFilter</filter-class>
+        <filter-class>org.springframework.orm.jpa.support.OpenEntityManagerInViewFilter</filter-class>
         <init-param>
-            <param-name>sessionFactoryBeanName</param-name>
+            <param-name>entityManagerFactoryBeanName</param-name>
             <param-value>sessionFactory</param-value>
-        </init-param>
-        <init-param>
-            <param-name>flushMode</param-name>
-            <param-value>COMMIT</param-value>
         </init-param>
     </filter>
 
@@ -72,6 +68,11 @@
         <servlet-name>jpm</servlet-name>
         <servlet-class>org.springframework.web.servlet.DispatcherServlet</servlet-class>
         <load-on-startup>1</load-on-startup>
+        <!-- Uploads (StandardServletMultipartResolver): 1MB per file, as the former CommonsMultipartResolver maxUploadSize -->
+        <multipart-config>
+            <max-file-size>1000000</max-file-size>
+            <max-request-size>1000000</max-request-size>
+        </multipart-config>
     </servlet>
     <servlet-mapping>
         <servlet-name>jpm</servlet-name>

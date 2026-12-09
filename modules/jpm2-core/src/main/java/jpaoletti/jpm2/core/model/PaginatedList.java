@@ -20,7 +20,7 @@ public class PaginatedList {
     private Integer pages;
     private Integer pageSize;
     private Long total;
-    private ListFilter listFilter; //Permanent list filter
+    private IdentifiableListFilter listFilter; //Permanent list filter
     private boolean paginable;
     private boolean hasSelectedScope;
 
@@ -207,11 +207,11 @@ public class PaginatedList {
         }
     }
 
-    public ListFilter getListFilter() {
+    public IdentifiableListFilter getListFilter() {
         return listFilter;
     }
 
-    public void setListFilter(ListFilter listFilter) {
+    public void setListFilter(IdentifiableListFilter listFilter) {
         this.listFilter = listFilter;
     }
 

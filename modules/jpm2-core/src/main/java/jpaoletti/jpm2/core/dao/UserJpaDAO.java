@@ -1,13 +1,14 @@
 package jpaoletti.jpm2.core.dao;
 
-import javax.persistence.TypedQuery;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.Join;
-import javax.persistence.criteria.Predicate;
-import javax.persistence.criteria.Root;
-import javax.persistence.criteria.Selection;
-import javax.persistence.criteria.Subquery;
+import java.util.Collection;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Selection;
+import jakarta.persistence.criteria.Subquery;
 import jpaoletti.jpm2.core.security.Group;
 import jpaoletti.jpm2.core.security.JpmUser;
 import jpaoletti.jpm2.core.security.PrivilegeLevelGuard;
@@ -75,6 +76,11 @@ public class UserJpaDAO extends JPADAO<JpmUser, String> implements InstanceAcces
         return cfg.getEntityManager().createQuery(cq);
     }
 
+    @Override
+    protected Predicate aggregatedRestriction(CriteriaBuilder cb, CriteriaQuery<?> cq, Root<JpmUser> root) {
+        return buildCurrentUserPredicate(cb, cq, root);
+    }
+
     protected Predicate buildConfigurationPredicate(JPADAOListConfiguration cfg, CriteriaBuilder cb, Root<JpmUser> root) {
         for (JPADAOListConfiguration.JPAAlias alias : cfg.getAliases()) {
             root.join(alias.getProperty(), alias.getJoinType()).alias(alias.getAlias());
@@ -121,7 +127,9 @@ public class UserJpaDAO extends JPADAO<JpmUser, String> implements InstanceAcces
             subquery.where(cb.equal(subRoot.get("username"), root.get("username")));
             subquery.groupBy(subRoot.get("username"));
             subquery.having(cb.ge(cb.min(groups.get("level").as(Integer.class)), currentUserLevel));
-            return cb.exists(subquery);
+            // A user without groups has the lowest privilege (see User.getMaxPrivilegeLevel)
+            // and must be listed; the inner join above never matches them.
+            return cb.or(cb.isEmpty(root.<Collection<Group>>get("groups")), cb.exists(subquery));
         } catch (Exception e) {
             // The level of an authenticated user could not be computed: show nothing
             JPMUtils.getLogger().warn("Error applying user level filter", e);

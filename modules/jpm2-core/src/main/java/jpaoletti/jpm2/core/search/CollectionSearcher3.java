@@ -1,22 +1,12 @@
 package jpaoletti.jpm2.core.search;
 
-import jpaoletti.jpm2.core.model.Entity;
-import jpaoletti.jpm2.core.model.Field;
-
 /**
- * known bug: Does not work with multiple filters of same field.
+ * Kept for compatibility with existing bean definitions: since 2.1.0 (Hibernate 7) the legacy
+ * Hibernate Criteria searchers were removed and this class is just an alias of
+ * {@link CollectionSearcher3JPA}.
  *
- * @author jpaoletti
+ * @deprecated use {@link CollectionSearcher3JPA}.
  */
-public class CollectionSearcher3 extends CollectionSearcher2 {
-
-    @Override
-    public String visualization(Entity entity, Field field) {
-        return "@page:collection-searcher3.jsp"
-                + "?entityId=" + getEntity().getId()
-                + "&field=" + field.getId()
-                + "&textField=" + getTextField()
-                + (getFilter() != null ? "&filter=" + getFilter() : "");
-    }
-
+@Deprecated
+public class CollectionSearcher3 extends CollectionSearcher3JPA {
 }

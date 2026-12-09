@@ -62,4 +62,12 @@ public interface JPMContext {
     public String getOwnerId();
 
     public void setOwnerId(String ownerId);
+
+    /**
+     * Context of the owner entity as it came in the request path ({@code /jpm/owner!ctx/ownerId/weak!ctx2/...}).
+     * It can differ from {@link #getEntityContext()}, which is the weak entity context.
+     */
+    public String getOwnerContext();
+
+    public void setOwnerContext(String ownerContext);
 }

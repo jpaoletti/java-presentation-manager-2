@@ -13,6 +13,7 @@ import jpaoletti.jpm2.core.model.ContextualEntity;
 import jpaoletti.jpm2.core.model.Field;
 import jpaoletti.jpm2.core.model.WithAttachment;
 import jpaoletti.jpm2.util.JPMUtils;
+import jpaoletti.jpm2.web.util.AttachmentVersion;
 import org.apache.commons.io.IOUtils;
 import org.springframework.stereotype.Component;
 
@@ -62,6 +63,7 @@ public class ShowAttachmentConverter extends Converter {
             }
             return "@page:show-attachment-converter.jsp"
                     + "?len=" + len
+                    + "&version=" + AttachmentVersion.hash(value, note.getAttachmentName(), note.getContentType())
                     + "&downloadable=" + note.isDownloadable()
                     + "&contentType=" + encode(note.getContentType())
                     + "&attachmentName=" + (showName ? encode(note.getAttachmentName()) : "")
@@ -69,7 +71,7 @@ public class ShowAttachmentConverter extends Converter {
                     + "&entity=" + contextualEntity.getEntity().getId();
         } else {
             // Every parameter is always passed (even empty): otherwise the included jsp takes it from the request query string
-            return "@page:show-attachment-converter.jsp?len=&downloadable=&contentType=&attachmentName=&noteId=&entity=";
+            return "@page:show-attachment-converter.jsp?len=&version=&downloadable=&contentType=&attachmentName=&noteId=&entity=";
         }
     }
 

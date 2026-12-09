@@ -1,69 +1,12 @@
 package jpaoletti.jpm2.web.search;
 
-import java.io.UnsupportedEncodingException;
-import java.net.URLEncoder;
-import java.util.ArrayList;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Map;
-import jpaoletti.jpm2.core.message.MessageFactory;
-import jpaoletti.jpm2.core.model.Entity;
-import jpaoletti.jpm2.core.model.Field;
-import jpaoletti.jpm2.core.search.Searcher;
-import jpaoletti.jpm2.core.search.SearcherHelper;
-import jpaoletti.jpm2.web.ObjectConverterData;
-import org.apache.commons.lang3.StringUtils;
-import org.hibernate.criterion.Restrictions;
-import org.springframework.stereotype.Component;
-
 /**
+ * Kept for compatibility with existing bean definitions: since 2.1.0 (Hibernate 7) the legacy
+ * Hibernate Criteria searchers were removed and this class is just an alias of
+ * {@link EnumJPASearcher}.
  *
- * @author jpaoletti
+ * @deprecated use {@link EnumJPASearcher}.
  */
-@Component
-public class EnumSearcher implements Searcher {
-
-    public static final String DESCRIPTION_KEY = "jpm.searcher.enumSearcher";
-
-    @Override
-    public String visualization(Entity entity, Field field) {
-        try {
-            final Class enumClass = getEnumClass(entity, field);
-            final List<String> options = new ArrayList<>();
-            for (Object option : EnumSet.allOf(enumClass)) {
-                options.add(((Enum) option).name() + "@" + String.valueOf(option));
-            }
-            final StringBuilder sb = new StringBuilder("@page:enum-searcher.jsp?options=" + URLEncoder.encode(StringUtils.join(options, ","), "UTF-8"));
-            return sb.toString();
-        } catch (UnsupportedEncodingException ex) {
-            return "";
-        }
-    }
-
-    @Override
-    public DescribedCriterion build(Entity entity, Field field, Map<String, String[]> parameters) {
-        final List<Object> values = getValues(entity, field, parameters);
-        return new DescribedCriterion(
-                MessageFactory.info(DESCRIPTION_KEY, ObjectConverterData.toText(values)),
-                Restrictions.in(SearcherHelper.getSearchProperty(field), values));
-    }
-
-    protected List<Object> getValues(Entity entity, Field field, Map<String, String[]> parameters) throws NumberFormatException {
-        final String[] values = parameters.get("value");
-        final List<Object> result = new ArrayList<>();
-        for (String value : values) {
-            final Class enumClass = getEnumClass(entity, field);
-            result.add(valueOf(enumClass, value));
-        }
-        return result;
-    }
-
-    protected Class getEnumClass(Entity entity, Field field) {
-        return field.getClass(entity.getClazz());
-    }
-
-    protected Enum valueOf(final Class enumClass, Object newValue) {
-        return Enum.valueOf(enumClass, String.valueOf(newValue));
-    }
-
+@Deprecated
+public class EnumSearcher extends EnumJPASearcher {
 }

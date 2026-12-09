@@ -1,8 +1,8 @@
 package jpaoletti.jpm2.web.controller;
 
 import java.sql.SQLIntegrityConstraintViolationException;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jpaoletti.jpm2.core.JPMContext;
 import jpaoletti.jpm2.core.PMException;
 import jpaoletti.jpm2.core.exception.ConditionNotMetException;
@@ -103,6 +103,14 @@ public class ExceptionController {
         mav.addObject("contextualEntity", context.getContextualEntity());
         mav.addObject("operation", context.getOperation());
         mav.addObject("instance", instance);
+        //Spring exposes the path variables to the view: without this, "owner" would be the raw path String
+        //("entity!context") and the breadcrumb would fail evaluating owner.containingListOperation
+        if (entity.isWeak(context.getEntityContext()) && context.getOwnerId() != null) {
+            mav.addObject("owner", entity.getOwner(context.getEntityContext()).getOwner());
+            mav.addObject("ownerId", context.getOwnerId());
+        } else {
+            mav.addObject("owner", null);
+        }
         if (instance != null && instance.getIobject() != null) {
             mav.addObject("object", instance.getIobject().getObject());
         }

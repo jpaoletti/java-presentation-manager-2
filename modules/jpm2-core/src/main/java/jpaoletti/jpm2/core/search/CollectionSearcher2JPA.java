@@ -39,7 +39,7 @@ public class CollectionSearcher2JPA implements ISearcher {
             MessageFactory.info(DESCRIPTION_KEY, String.valueOf(values)),
             (cb, root) -> {
                 final String[] path = property.split("[.]");
-                javax.persistence.criteria.From<?, ?> from = root;
+                jakarta.persistence.criteria.From<?, ?> from = root;
                 for (int i = 0; i < path.length - 1; i++) {
                     from = from.join(path[i]);
                 }

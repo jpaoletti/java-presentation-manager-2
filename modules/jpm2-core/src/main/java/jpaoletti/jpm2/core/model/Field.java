@@ -10,7 +10,6 @@ import jpaoletti.jpm2.core.PMException;
 import jpaoletti.jpm2.core.converter.Converter;
 import jpaoletti.jpm2.core.exception.NotAuthorizedException;
 import jpaoletti.jpm2.core.search.ISearcher;
-import jpaoletti.jpm2.core.search.Searcher;
 import jpaoletti.jpm2.util.JPMUtils;
 import org.apache.commons.lang3.reflect.FieldUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,7 +39,7 @@ public class Field extends PMCoreObject {
     private String auth;
     private String defaultValue;
     private String align; //left right center, TODO
-    private Object searcher; // Can be either Searcher (Hibernate) or ISearcher (JPA)
+    private Object searcher; // ISearcher (typed as Object to keep the bean property compatible)
     private boolean sortable;
     private boolean auditable=true;
     private List<FieldConfig> configs;
@@ -345,25 +344,17 @@ public class Field extends PMCoreObject {
     }
 
     /**
-     * Sets the searcher for this field. Can be either Searcher (Hibernate) or ISearcher (JPA).
+     * Sets the searcher for this field (an ISearcher).
      *
      * @param searcher The searcher object
      */
     public void setSearcher(Object searcher) {
-        if (searcher != null && !(searcher instanceof Searcher) && !(searcher instanceof ISearcher)) {
-            throw new IllegalArgumentException("Searcher must be either Searcher or ISearcher type");
+        if (searcher != null && !(searcher instanceof ISearcher)) {
+            throw new IllegalArgumentException("Searcher must be an ISearcher (legacy Hibernate Criteria searchers were removed in 2.1.0): " + searcher.getClass().getName());
         }
         this.searcher = searcher;
     }
 
-    /**
-     * Checks if this field has a Hibernate Searcher.
-     *
-     * @return true if the searcher is a Hibernate Searcher
-     */
-    public boolean hasHibernateSearcher() {
-        return searcher instanceof Searcher;
-    }
 
     /**
      * Checks if this field has a JPA ISearcher.
@@ -374,14 +365,6 @@ public class Field extends PMCoreObject {
         return searcher instanceof ISearcher;
     }
 
-    /**
-     * Gets the searcher as a Hibernate Searcher.
-     *
-     * @return The Hibernate Searcher, or null if not a Hibernate Searcher
-     */
-    public Searcher getHibernateSearcher() {
-        return hasHibernateSearcher() ? (Searcher) searcher : null;
-    }
 
     /**
      * Gets the searcher as a JPA ISearcher.

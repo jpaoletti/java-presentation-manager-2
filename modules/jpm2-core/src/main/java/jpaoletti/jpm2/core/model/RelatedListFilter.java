@@ -7,7 +7,7 @@ package jpaoletti.jpm2.core.model;
  * @author jpaoletti
  *
  */
-public interface RelatedListFilter extends ListFilter {
+public interface RelatedListFilter {
 
     public void setRelatedValue(String value);
 }

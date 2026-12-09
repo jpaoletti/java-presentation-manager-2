@@ -635,12 +635,14 @@ $(document).on("click", ".viewAttachmentIco", function (e) {
     var ct = $(this).attr("data-type");
     var id = $(this).attr("data-id");
     var entity = $(this).attr("data-entity");
+    var version = $(this).attr("data-version");
+    var versionQuery = version ? "&v=" + encodeURIComponent(version) : "";
     var $textAndPic = $('<div id="attachmentPopup"></div>');
     var html = "";
     if (ct.includes("image")) {
-        html = html + "<img id='attachmentImg' src='" + getContextPath() + "static/" + entity + "/" + id + "/downloadAttachment?download=false" + "'/>";
+        html = html + "<img id='attachmentImg' src='" + getContextPath() + "static/" + entity + "/" + id + "/downloadAttachment?download=false" + versionQuery + "'/>";
     } else if (ct.includes("pdf")) {
-        html = html + "<iframe src='" + getContextPath() + "static/" + entity + "/" + id + "/downloadAttachment?download=false" + "' style='height:500px;width:100%;'></iframe>";
+        html = html + "<iframe src='" + getContextPath() + "static/" + entity + "/" + id + "/downloadAttachment?download=false" + versionQuery + "' style='height:500px;width:100%;'></iframe>";
     } else {
         html = html + "<div class='alert alert-info' >" + messages["jpm.modal.attachment.preview"] + "</div>";
     }
@@ -657,7 +659,7 @@ $(document).on("click", ".viewAttachmentIco", function (e) {
                 label: messages["jpm.modal.attachment.download"],
                 cssClass: 'btn-success',
                 action: function (dialogRef) {
-                    document.location = getContextPath() + "static/" + entity + "/" + id + "/downloadAttachment?download=true";
+                    document.location = getContextPath() + "static/" + entity + "/" + id + "/downloadAttachment?download=true" + versionQuery;
                     dialogRef.close();
                 }
             }, {

@@ -1,6 +1,6 @@
 package jpaoletti.jpm2.core.model;
 
-import org.hibernate.criterion.Order;
+import jpaoletti.jpm2.core.dao.DAOOrder;
 
 /**
  * Entity list order
@@ -23,13 +23,9 @@ public class ListSort {
         }
     }
 
-    public Order getOrder() {
+    public DAOOrder getOrder() {
         if (isSorted()) {
-            if (isAsc()) {
-                return Order.asc(getField().getProperty());
-            } else {
-                return Order.desc(getField().getProperty());
-            }
+            return new DAOOrder(getField().getProperty(), isAsc());
         } else {
             return null;
         }

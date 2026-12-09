@@ -9,7 +9,6 @@ import jpaoletti.jpm2.core.PMException;
 import jpaoletti.jpm2.core.message.MessageFactory;
 import jpaoletti.jpm2.core.search.ISearchResult;
 import jpaoletti.jpm2.core.search.ISearcher;
-import jpaoletti.jpm2.core.search.Searcher;
 
 /**
  *
@@ -88,14 +87,7 @@ public class SessionEntityData implements Serializable {
         }
 
         final Object searcher = field.getSearcher();
-        if (searcher instanceof Searcher) {
-            final Searcher.DescribedCriterion build = ((Searcher) searcher).build(entity, field, searchDefinition.getParametersForBuild());
-            if (build != null) {
-                searchCriteria.addDefinition(searchDefinition.getId(), searchDefinition.getFieldId(), build);
-                searchDefinitions.add(copySearchDefinition(searchDefinition));
-                return true;
-            }
-        } else if (searcher instanceof ISearcher) {
+        if (searcher instanceof ISearcher) {
             final ISearchResult result = ((ISearcher) searcher).build(entity, field, searchDefinition.getParametersForBuild());
             if (result != null) {
                 searchCriteria.addSearchResult(searchDefinition.getId(), searchDefinition.getFieldId(), result);

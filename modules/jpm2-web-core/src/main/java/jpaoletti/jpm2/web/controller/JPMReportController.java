@@ -4,8 +4,8 @@ import com.google.gson.Gson;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jpaoletti.jpm2.core.PMException;
 import jpaoletti.jpm2.core.model.ContextualEntity;
 import jpaoletti.jpm2.core.message.MessageFactory;
@@ -14,7 +14,6 @@ import jpaoletti.jpm2.core.model.reports.EntityReportData;
 import jpaoletti.jpm2.core.model.Field;
 import jpaoletti.jpm2.core.model.reports.EntityReportUserSave;
 import jpaoletti.jpm2.core.search.ISearcher;
-import jpaoletti.jpm2.core.search.Searcher;
 import jpaoletti.jpm2.core.service.ReportService;
 import static jpaoletti.jpm2.util.XlsUtils.xlsTobytes;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -71,9 +70,7 @@ public class JPMReportController extends BaseController {
             if (field.getSearcher() != null) {
                 final Object searcher = field.getSearcher();
                 String visualization = null;
-                if (searcher instanceof Searcher) {
-                    visualization = ((Searcher) searcher).visualization(report.getEntity(), field);
-                } else if (searcher instanceof ISearcher) {
+                if (searcher instanceof ISearcher) {
                     visualization = ((ISearcher) searcher).visualization(report.getEntity(), field);
                 }
                 if (visualization != null) {
